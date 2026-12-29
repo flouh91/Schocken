@@ -1,0 +1,4230 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f1419">
+  <meta name="description" content="Interaktive Schocken-App für 2–6 Spieler: 13 Deckel, Dunkel-Doppel (1× pro Hälfte), Vordermann/Nachfolger, optionale Jule, Offline-Modus.">
+
+  <!-- PWA Manifest & Icons -->
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+
+  <!-- iOS Safari Home-Screen Support -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Schocken">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+
+  <!-- WhatsApp / Open Graph Preview -->
+  <meta property="og:title" content="Schocken – 13 Deckel App">
+  <meta property="og:description" content="Interaktive Würfel- & Deckel-App für 2–6 Spieler. Mit Dunkel-Doppel, Vordermann-Regel, optionaler Jule und Offline-Modus.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://flouh91.github.io/schocken/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+
+  <title>Schocken – 13 Deckel</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --bg-elevated: #17202a;
+      --bg-card: #1b2633;
+      --bg-card-active: #223142;
+      --border: #2a3949;
+      --border-strong: #3b4f66;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --amber: #f59e0b;
+      --amber-light: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.16);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.16);
+      --violet: #8b5cf6;
+      --violet-light: #c4b5fd;
+      --violet-soft: rgba(139, 92, 246, 0.18);
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.16);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overscroll-behavior-y: contain;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+      font-family: inherit;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .hidden { display: none !important; }
+
+    /* App Root Container */
+    .app-shell {
+      height: 100dvh;
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: var(--bg);
+    }
+
+    /* Update Banner (SW) */
+    .update-banner {
+      position: fixed;
+      top: calc(10px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(calc(100% - 24px), 480px);
+      background: #1e293b;
+      border: 1px solid var(--amber);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 200;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      font-size: 0.88rem;
+    }
+    .update-banner button {
+      background: var(--amber);
+      color: #111827;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 8px;
+      white-space: nowrap;
+      font-size: 0.82rem;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: #0f172a;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      z-index: 250;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      max-width: calc(100% - 32px);
+      text-align: center;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ================= SETUP VIEW ================= */
+    .setup-view {
+      flex: 1;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      padding: calc(16px + var(--safe-top)) calc(14px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .setup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--amber);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .btn-ghost {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-ghost:active { background: var(--bg-card-active); }
+
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .card-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 11px;
+    }
+
+    .count-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .count-btn {
+      height: 44px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .count-btn.active {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber-light);
+    }
+
+    .name-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .name-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .name-idx {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .name-input {
+      flex: 1;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 0 12px;
+      font-size: 16px; /* prevents iOS zoom */
+      outline: none;
+    }
+    .name-input:focus {
+      border-color: var(--amber);
+    }
+
+    .rule-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(42, 57, 73, 0.7);
+    }
+    .rule-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .rule-row:first-of-type { padding-top: 2px; }
+    .rule-info strong {
+      display: block;
+      font-size: 0.94rem;
+      margin-bottom: 2px;
+    }
+    .rule-info span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      width: 50px;
+      height: 30px;
+      border-radius: 999px;
+      background: #273444;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+      transition: background 0.16s, border-color 0.16s;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      transition: transform 0.16s;
+    }
+    .switch.on {
+      background: var(--amber);
+      border-color: var(--amber-light);
+    }
+    .switch.on::after {
+      transform: translateX(20px);
+      background: #111827;
+    }
+    .switch.violet.on {
+      background: var(--violet);
+      border-color: var(--violet-light);
+    }
+    .switch.violet.on::after {
+      background: #ffffff;
+    }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      margin-top: 8px;
+      width: 100%;
+    }
+    .seg-btn {
+      padding: 9px 10px;
+      border-radius: 7px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+      transition: background 0.14s, color 0.14s;
+    }
+    .seg-btn.active {
+      background: var(--amber);
+      color: #111827;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 52px;
+      border-radius: var(--radius);
+      background: var(--amber);
+      color: #111827;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.25);
+    }
+    .btn-primary:active:not(:disabled) {
+      background: var(--amber-light);
+      transform: scale(0.99);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      min-height: 46px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .btn-secondary:active:not(:disabled) { background: var(--bg-card-active); }
+
+    .btn-violet {
+      width: 100%;
+      min-height: 54px;
+      border-radius: var(--radius);
+      background: var(--violet);
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 12px;
+    }
+    .btn-violet small {
+      font-weight: 500;
+      font-size: 0.74rem;
+      opacity: 0.92;
+    }
+    .btn-violet:active { filter: brightness(1.08); }
+
+    .btn-danger {
+      width: 100%;
+      min-height: 44px;
+      border-radius: var(--radius-sm);
+      background: var(--red-soft);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .setup-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .setup-hint {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      line-height: 1.35;
+      margin: 2px 0 0;
+    }
+
+    /* ================= GAME VIEW (100dvh FLEX) ================= */
+    .game-view {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .topbar {
+      flex-shrink: 0;
+      padding: calc(9px + var(--safe-top)) calc(12px + var(--safe-right)) 9px calc(12px + var(--safe-left));
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex-wrap: nowrap;
+    }
+    .phase-pill {
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--amber-light);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .phase-pill.finale {
+      background: var(--red-soft);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+    .round-badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .stock-pill {
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .stock-pill.phase2 {
+      background: var(--green-soft);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 9px;
+      border-radius: 9px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .icon-btn:active { background: var(--bg-card-active); }
+
+    /* Scrollable middle */
+    .game-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      padding: 10px calc(10px + var(--safe-right)) 12px calc(10px + var(--safe-left));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .reopen-banner {
+      background: var(--amber-soft);
+      border: 1px solid var(--amber);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--amber-light);
+    }
+    .reopen-banner button {
+      background: var(--amber);
+      color: #111827;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .dd-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+    }
+    .dd-pill.eligible {
+      background: var(--violet-soft);
+      border-color: rgba(139, 92, 246, 0.55);
+      color: var(--violet-light);
+    }
+
+    .meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 9px;
+      font-size: 0.78rem;
+    }
+    .throws-picker {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .throw-chip {
+      width: 28px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+    .throw-chip.active {
+      background: var(--amber);
+      border-color: var(--amber-light);
+      color: #111827;
+    }
+    .rand-start-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    /* Player Cards */
+    .player-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .player-card {
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .player-card.active {
+      background: var(--bg-card-active);
+      border-color: var(--amber);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
+    }
+    .player-card.done:not(.active) {
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .player-card.safe {
+      opacity: 0.52;
+      background: #131a22;
+      border-style: dashed;
+    }
+    .player-card.spectator {
+      opacity: 0.42;
+      background: #12181f;
+      border-style: dotted;
+    }
+
+    .pc-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pc-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .order-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .order-tag.vorleger {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: var(--amber-light);
+    }
+    .pc-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .pc-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pc-name {
+      font-size: 0.96rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .deckel-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #0f172a;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .deckel-badge.danger {
+      background: var(--red-soft);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+    .deckel-badge.safe-zero {
+      background: var(--green-soft);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+    .pc-eval {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pc-eval.strong { color: var(--amber-light); font-weight: 700; }
+    .pc-eval.schockaus { color: #fca5a5; font-weight: 800; }
+    .pc-eval.jule { color: #93c5fd; font-weight: 800; }
+    .pc-eval.safe-txt { color: #6ee7b7; font-weight: 700; }
+
+    .pc-dice {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .die-slot {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1.5px dashed var(--border-strong);
+      background: var(--bg);
+      display: grid;
+      place-items: center;
+    }
+    .die-slot.filled {
+      border: none;
+      background: transparent;
+    }
+
+    .straight-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.10);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-size: 0.75rem;
+      color: var(--amber-light);
+      font-weight: 700;
+    }
+    .straight-pills {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .straight-pill {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+    }
+    .straight-pill.yes.active {
+      background: var(--green);
+      border-color: var(--green);
+      color: #052e16;
+    }
+    .straight-pill.no.active {
+      background: #475569;
+      border-color: #94a3b8;
+      color: #f8fafc;
+    }
+
+    /* ================= BOTTOM INPUT DOCK ================= */
+    .dock {
+      flex-shrink: 0;
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--border-strong);
+      padding: 8px calc(10px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(10px + var(--safe-left));
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .dock-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 28px;
+    }
+    .dock-active {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+    .dock-label {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--amber-light);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dock-result {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dock-tools {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .mini-btn {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .mini-btn:active:not(:disabled) { background: var(--bg-card-active); }
+
+    /* Quick presets - always visible equal row (no hidden horizontal scroll!) */
+    .preset-row {
+      display: grid;
+      gap: 5px;
+    }
+    .preset-btn {
+      height: 34px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--text);
+      padding: 0 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .preset-btn.open {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber-light);
+    }
+    .preset-btn.accent-red {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    .preset-btn.accent-blue {
+      border-color: rgba(59, 130, 246, 0.45);
+      color: #93c5fd;
+    }
+    .preset-btn:active { background: var(--bg-card-active); }
+
+    .sub-preset-row {
+      display: grid;
+      gap: 5px;
+      background: var(--bg);
+      padding: 5px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .sub-preset-btn {
+      height: 34px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--amber-light);
+    }
+    .sub-preset-btn:active { background: var(--amber); color: #111827; }
+
+    /* Dice Keypad (56px thumb buttons!) */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .die-key {
+      height: 56px;
+      border-radius: 12px;
+      background: #10171f;
+      border: 1.5px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      transition: transform 0.08s ease, background 0.08s ease, border-color 0.08s ease;
+    }
+    .die-key:active:not(:disabled) {
+      transform: scale(0.94);
+      background: var(--amber-soft);
+      border-color: var(--amber);
+    }
+    .die-key.one-key {
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    .eval-btn {
+      min-height: 46px;
+      border-radius: 11px;
+      background: var(--amber);
+      color: #111827;
+      font-size: 0.94rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .eval-btn:disabled {
+      background: #273444;
+      color: var(--text-muted);
+      opacity: 1;
+    }
+
+    /* ================= MODALS ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 14, 0.80);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 120;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    @media (min-height: 680px) {
+      .modal-backdrop.center-modal {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: calc(100dvh - 18px - var(--safe-top));
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px 20px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.55);
+    }
+    .center-modal .modal-sheet {
+      border-radius: 20px;
+    }
+    .modal-head {
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .modal-head h2 {
+      margin: 0;
+      font-size: 1.08rem;
+      letter-spacing: -0.01em;
+    }
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+    }
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-foot {
+      padding: 10px 16px calc(12px + var(--safe-bottom));
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+      background: var(--bg-elevated);
+    }
+    .modal-foot-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Eval Cards */
+    .vs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .outcome-card {
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 5px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+    }
+    .outcome-card.win {
+      border-color: rgba(16, 185, 129, 0.65);
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .outcome-card.lose {
+      border-color: rgba(239, 68, 68, 0.65);
+      background: rgba(239, 68, 68, 0.08);
+    }
+    .outcome-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .outcome-card.win .outcome-tag { color: #6ee7b7; }
+    .outcome-card.lose .outcome-tag { color: #fca5a5; }
+    .outcome-name {
+      font-size: 0.98rem;
+      font-weight: 800;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .outcome-dice {
+      display: flex;
+      gap: 4px;
+    }
+    .outcome-throw {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .penalty-hero {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .penalty-hero .num {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--amber-light);
+      line-height: 1.15;
+    }
+    .penalty-hero .desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    .note-box {
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      line-height: 1.35;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .note-box.violet {
+      background: var(--violet-soft);
+      border-color: rgba(139, 92, 246, 0.5);
+      color: var(--violet-light);
+    }
+    .note-box.amber {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+    .note-box.red {
+      background: var(--red-soft);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+    }
+    .note-box.green {
+      background: var(--green-soft);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+
+    .rank-table {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .rank-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .rank-item .r-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .rank-item .r-pos {
+      font-weight: 800;
+      color: var(--text-muted);
+      width: 18px;
+    }
+    .rank-item .r-name {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rank-item .r-throw {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Rules Table */
+    .active-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .info-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+    }
+    .info-pill.on {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: var(--amber-light);
+    }
+    .info-pill.violet-on {
+      background: var(--violet-soft);
+      border-color: rgba(139, 92, 246, 0.55);
+      color: var(--violet-light);
+    }
+    .rules-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    .rules-table th, .rules-table td {
+      padding: 6px 5px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    .rules-table th {
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .rules-table td.num {
+      text-align: right;
+      font-weight: 800;
+      color: var(--amber-light);
+      white-space: nowrap;
+    }
+    .rules-table tr.opt-off td {
+      color: var(--text-dim);
+      font-style: italic;
+    }
+    .rules-sec h3 {
+      margin: 2px 0 5px;
+      font-size: 0.88rem;
+      color: var(--amber-light);
+    }
+    .rules-sec p, .rules-sec li {
+      margin: 0;
+      font-size: 0.81rem;
+      line-height: 1.42;
+      color: var(--text);
+    }
+    .rules-sec ul {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* History */
+    .history-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.8rem;
+    }
+    .history-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 800;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+    }
+    .history-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+
+    /* Setup Archive Shortcut */
+    .setup-archive-btn {
+      width: 100%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .setup-archive-btn:active {
+      background: var(--bg-card-active);
+      border-color: var(--border-strong);
+    }
+    .setup-archive-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .setup-archive-left strong {
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+    .setup-archive-left span {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .setup-archive-badge {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--amber-light);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* History Modal Tabs */
+    .hist-tabs-wrap {
+      padding: 10px 16px 0;
+      flex-shrink: 0;
+      background: var(--bg-elevated);
+    }
+    .hist-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+    .hist-tab {
+      padding: 8px 6px;
+      border-radius: 7px;
+      font-size: 0.81rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+      white-space: nowrap;
+      transition: background 0.14s, color 0.14s;
+    }
+    .hist-tab.active {
+      background: var(--amber);
+      color: #111827;
+    }
+
+    /* Archived Game Card */
+    .archive-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .archive-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .archive-date {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .archive-loser {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: #fca5a5;
+      margin-top: 2px;
+    }
+    .archive-meta {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      line-height: 1.38;
+    }
+    .archive-meta strong {
+      color: var(--text);
+    }
+    .archive-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .archive-pill {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .archive-pill.violet {
+      background: var(--violet-soft);
+      border-color: rgba(139, 92, 246, 0.45);
+      color: var(--violet-light);
+    }
+    .archive-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-top: 2px;
+    }
+    .archive-btn {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .archive-btn.expand {
+      flex: 1;
+      justify-content: center;
+    }
+    .archive-btn.del {
+      background: var(--red-soft);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .archive-rounds {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 7px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Bilanz / Leaderboard */
+    .stats-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .stats-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+    .stats-pos {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .stats-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .stats-name {
+      font-size: 0.92rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stats-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+    .stats-badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+    }
+    .stats-badge.has-loss {
+      background: var(--red-soft);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    .stats-summary {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 2px 4px;
+    }
+
+    /* Menu sheet items */
+    .menu-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .menu-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .menu-toggle-row strong { display: block; font-size: 0.9rem; }
+    .menu-toggle-row span { display: block; font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+    .menu-action-btn {
+      width: 100%;
+      padding: 12px 13px;
+      border-radius: 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .menu-action-btn small {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .menu-action-btn.danger {
+      background: var(--red-soft);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .install-hint-box {
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--blue-soft);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      font-size: 0.78rem;
+      color: #bfdbfe;
+      line-height: 1.38;
+    }
+
+    .dd-hero {
+      text-align: center;
+      padding: 4px 0 2px;
+    }
+    .dd-hero .dd-badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--violet-soft);
+      border: 1px solid rgba(139, 92, 246, 0.55);
+      color: var(--violet-light);
+      font-size: 0.76rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .dd-hero p {
+      margin: 0;
+      font-size: 0.92rem;
+      line-height: 1.42;
+      color: var(--text);
+    }
+
+    .trophy-box {
+      text-align: center;
+      padding: 10px 8px 4px;
+    }
+    .trophy-icon {
+      font-size: 2.3rem;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .trophy-title {
+      font-size: 1.25rem;
+      font-weight: 900;
+      margin: 0;
+    }
+    .trophy-sub {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin: 4px 0 0;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <!-- SW Update Banner -->
+  <div id="update-banner" class="update-banner hidden" role="alert">
+    <span>Neue Version verfügbar</span>
+    <button id="btn-reload-update" type="button">Neu laden</button>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <!-- ========== SETUP VIEW ========== -->
+    <main id="view-setup" class="setup-view">
+      <div class="setup-header">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 28 28">
+              <rect x="2" y="2" width="24" height="24" rx="5.5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.8"/>
+              <circle cx="14" cy="14" r="3.6" fill="#b91c1c"/>
+            </svg>
+          </div>
+          <div>
+            <h1>Schocken</h1>
+            <p>13 Deckel · Offline-Handy-App</p>
+          </div>
+        </div>
+        <button id="btn-setup-rules" class="btn-ghost" type="button">📖 Regelwerk</button>
+      </div>
+
+      <button id="btn-resume-saved" class="btn-secondary hidden" type="button">▶ Laufendes Spiel fortsetzen</button>
+
+      <button id="btn-setup-history" class="setup-archive-btn" type="button">
+        <div class="setup-archive-left">
+          <strong>📜 Spiel-Historie &amp; Bilanz</strong>
+          <span id="setup-archive-sub">Beendete Spiele werden lokal gespeichert</span>
+        </div>
+        <span id="setup-archive-badge" class="setup-archive-badge">0 Spiele</span>
+      </button>
+
+      <section class="card">
+        <h2 class="card-title">Spieler (2–6)</h2>
+        <div id="player-count-row" class="count-row"></div>
+        <div id="name-list" class="name-list"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Hausregeln</h2>
+
+        <div class="rule-row">
+          <div class="rule-info">
+            <strong>Dunkel-Doppel (1× pro Hälfte)</strong>
+            <span>Nur in Runde 1 der Hin- &amp; Rückrunde beim Auswerten abfragbar (Deckel ×2).</span>
+          </div>
+          <button id="tog-dd" class="switch violet on" type="button" role="switch" aria-checked="true" aria-label="Dunkel-Doppel"></button>
+        </div>
+
+        <div class="rule-row">
+          <div class="rule-info">
+            <strong>Jule (4-2-1)</strong>
+            <span>Spezialwurf mit 7 Deckeln zwischen Schock 6 und Schock aus.</span>
+          </div>
+          <button id="tog-jule" class="switch" type="button" role="switch" aria-checked="false" aria-label="Jule aktivieren"></button>
+        </div>
+
+        <div class="rule-row" style="flex-direction: column; align-items: stretch; gap: 2px;">
+          <div class="rule-info">
+            <strong>Gleichstand gewinnt</strong>
+            <span id="tie-desc">Der frühere Spieler (Vordermann) in der aktuellen Rundenreihenfolge liegt vorn.</span>
+          </div>
+          <div class="seg-group" role="radiogroup" aria-label="Gleichstandsregel">
+            <button id="seg-vordermann" class="seg-btn active" type="button">Vordermann</button>
+            <button id="seg-nachfolger" class="seg-btn" type="button">Nachfolger</button>
+          </div>
+        </div>
+
+        <div class="rule-row">
+          <div class="rule-info">
+            <strong>Haptik-Feedback</strong>
+            <span>Kurze Vibration beim Tippen (Android Chrome &amp; Samsung Internet).</span>
+          </div>
+          <button id="tog-haptics-setup" class="switch on" type="button" role="switch" aria-checked="true" aria-label="Haptik-Feedback"></button>
+        </div>
+      </section>
+
+      <div class="setup-footer">
+        <button id="btn-start-game" class="btn-primary" type="button">Spiel starten</button>
+        <p class="setup-hint">Alle Spielstände bleiben ausschließlich lokal auf diesem Gerät gespeichert.</p>
+      </div>
+    </main>
+
+    <!-- ========== GAME VIEW ========== -->
+    <main id="view-game" class="game-view hidden">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span id="hud-phase" class="phase-pill">Hinrunde</span>
+          <span id="hud-round" class="round-badge">R1</span>
+          <span id="hud-stock" class="stock-pill">Stock: 13</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-game-rules" class="icon-btn" type="button" aria-label="Regelwerk">Regeln</button>
+          <button id="btn-open-menu" class="icon-btn" type="button" aria-label="Menü & Einstellungen">☰</button>
+        </div>
+      </header>
+
+      <div id="game-scroll" class="game-scroll">
+        <div id="reopen-half-banner" class="reopen-banner hidden">
+          <span id="reopen-half-text">Hälfte beendet</span>
+          <button id="btn-reopen-half" type="button">Öffnen</button>
+        </div>
+
+        <div class="status-strip">
+          <span id="dd-status-pill" class="dd-pill hidden"></span>
+          <span id="tie-status-pill" class="dd-pill"></span>
+        </div>
+
+        <div class="meta-bar">
+          <div class="throws-picker">
+            <span>Vorleger-Würfe:</span>
+            <button class="throw-chip" data-throws="1" type="button">1</button>
+            <button class="throw-chip" data-throws="2" type="button">2</button>
+            <button class="throw-chip" data-throws="3" type="button">3</button>
+          </div>
+          <button id="btn-rand-vorleger" class="rand-start-btn" type="button">🎲 Startspieler</button>
+        </div>
+
+        <div id="player-list" class="player-list"></div>
+      </div>
+
+      <!-- Fixed Bottom Input Dock (flex child, never overlaps list!) -->
+      <section class="dock" aria-label="Würfeleingabe">
+        <div class="dock-header">
+          <div class="dock-active">
+            <span id="dock-player-name" class="dock-label">–</span>
+            <span id="dock-player-eval" class="dock-result"></span>
+          </div>
+          <div class="dock-tools">
+            <button id="btn-clear-die" class="mini-btn" type="button" title="Letzten Würfel löschen">⌫</button>
+            <button id="btn-undo-round" class="mini-btn" type="button" title="Letzte Runde rückgängig">↶ Undo</button>
+          </div>
+        </div>
+
+        <div id="preset-row" class="preset-row"></div>
+        <div id="sub-preset-row" class="sub-preset-row hidden"></div>
+
+        <div id="keypad" class="keypad"></div>
+
+        <button id="btn-evaluate" class="eval-btn" type="button" disabled>Runde auswerten</button>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========== MODAL: DUNKEL-DOPPEL PROMPT ========== -->
+  <div id="modal-dd" class="modal-backdrop center-modal hidden" role="dialog" aria-modal="true" aria-labelledby="dd-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="dd-modal-title">Dunkel-Doppel gespielt?</h2>
+        <button class="modal-close" data-close="modal-dd" type="button" aria-label="Schließen">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="dd-hero">
+          <span class="dd-badge">Start dieser Hälfte · 1× möglich</span>
+          <p>Wurde in dieser ersten Runde <strong>blind (ohne Aufdecken)</strong> auf doppelte Deckel gespielt?</p>
+        </div>
+        <button id="btn-dd-yes" class="btn-violet" type="button">
+          Ja – Dunkel-Doppel (×2)
+          <small>Alle Deckel verdoppelt · Schock aus beendet sofort</small>
+        </button>
+        <button id="btn-dd-no" class="btn-secondary" type="button">Nein – normale Runde</button>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-ghost" style="width:100%; justify-content:center;" data-close="modal-dd" type="button">Zurück zur Eingabe</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL: ROUND EVALUATION ========== -->
+  <div id="modal-eval" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="eval-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="eval-modal-title">Runden-Auswertung</h2>
+        <button class="modal-close" data-close="modal-eval" type="button" aria-label="Schließen">×</button>
+      </div>
+      <div id="eval-body" class="modal-body"></div>
+      <div class="modal-foot">
+        <div class="modal-foot-row">
+          <button id="btn-eval-edit" class="btn-secondary" type="button">Korrigieren</button>
+          <button id="btn-eval-share" class="btn-secondary" type="button">↗ Teilen</button>
+        </div>
+        <button id="btn-eval-commit" class="btn-primary" type="button">Deckel buchen &amp; nächste Runde</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL: HALF / GAME END ========== -->
+  <div id="modal-half-end" class="modal-backdrop center-modal hidden" role="dialog" aria-modal="true" aria-labelledby="half-end-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="half-end-title">Hälfte beendet</h2>
+        <button class="modal-close" data-close="modal-half-end" type="button" aria-label="Schließen">×</button>
+      </div>
+      <div id="half-end-body" class="modal-body"></div>
+      <div id="half-end-foot" class="modal-foot"></div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL: MENU ========== -->
+  <div id="modal-menu" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="menu-title">Menü &amp; Optionen</h2>
+        <button class="modal-close" data-close="modal-menu" type="button" aria-label="Schließen">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="menu-group">
+          <div class="menu-toggle-row">
+            <div>
+              <strong>Display wach halten</strong>
+              <span id="wakelock-status">Aus</span>
+            </div>
+            <button id="tog-wakelock" class="switch" type="button" role="switch" aria-checked="false" aria-label="Display wach halten"></button>
+          </div>
+
+          <div class="menu-toggle-row">
+            <div>
+              <strong>Haptik-Feedback</strong>
+              <span>Dezente Vibration bei Eingaben (Android)</span>
+            </div>
+            <button id="tog-haptics-menu" class="switch on" type="button" role="switch" aria-checked="true" aria-label="Haptik-Feedback"></button>
+          </div>
+        </div>
+
+        <button id="btn-install-pwa" class="btn-primary hidden" type="button">📲 App auf Startbildschirm installieren</button>
+        <div id="install-hint-box" class="install-hint-box">
+          <strong>Als App speichern:</strong><br>
+          Android (Chrome/Samsung): Menü → <em>App installieren / Zum Startbildschirm</em>.<br>
+          iPhone (Safari): Teilen-Symbol → <em>Zum Home-Bildschirm</em>.
+        </div>
+
+        <div class="menu-group">
+          <button id="btn-menu-history" class="menu-action-btn" type="button">
+            <span>📜 Historie &amp; Bilanz</span>
+            <small id="menu-history-count">0 Runden · 0 Spiele</small>
+          </button>
+          <button id="btn-menu-rules" class="menu-action-btn" type="button">
+            <span>📖 Regelwerk anzeigen</span>
+            <small>Live-Hausregeln</small>
+          </button>
+          <button id="btn-menu-share-app" class="menu-action-btn" type="button">
+            <span>↗ App-Link teilen</span>
+            <small>WhatsApp &amp; Co.</small>
+          </button>
+          <button id="btn-menu-setup" class="menu-action-btn" type="button">
+            <span>👥 Spieler / Regeln anpassen</span>
+            <small>Zurück zum Start</small>
+          </button>
+          <button id="btn-menu-reset-half" class="menu-action-btn" type="button">
+            <span>↺ Aktuelle Hälfte neu starten</span>
+            <small>13 Deckel frisch</small>
+          </button>
+          <button id="btn-menu-reset-all" class="menu-action-btn danger" type="button">
+            <span>🗑 Komplettes Spiel löschen</span>
+            <small>Mit Sicherheitsabfrage</small>
+          </button>
+        </div>
+        <p class="setup-hint" style="margin-top:4px;">Version 1.1 · Offline-fähig (PWA)</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL: HISTORY ========== -->
+  <div id="modal-history" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="history-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="history-title">Historie &amp; Bilanz</h2>
+        <button class="modal-close" data-close="modal-history" type="button" aria-label="Schließen">×</button>
+      </div>
+      <div class="hist-tabs-wrap">
+        <div class="hist-tabs" role="tablist" aria-label="Historie-Ansichten">
+          <button id="hist-tab-current" class="hist-tab active" type="button" role="tab" aria-selected="true">Aktuell</button>
+          <button id="hist-tab-games" class="hist-tab" type="button" role="tab" aria-selected="false">Spiele</button>
+          <button id="hist-tab-stats" class="hist-tab" type="button" role="tab" aria-selected="false">Bilanz</button>
+        </div>
+      </div>
+      <div id="history-body" class="modal-body"></div>
+      <div id="history-foot" class="modal-foot hidden"></div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL: RULES ========== -->
+  <div id="modal-rules" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="rules-title">Regelwerk „Schocken“</h2>
+        <button class="modal-close" data-close="modal-rules" type="button" aria-label="Schließen">×</button>
+      </div>
+      <div id="rules-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL: CONFIRM ========== -->
+  <div id="modal-confirm" class="modal-backdrop center-modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="confirm-title">Bitte bestätigen</h2>
+        <button class="modal-close" data-close="modal-confirm" type="button" aria-label="Schließen">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-text" style="margin:0; font-size:0.92rem; line-height:1.45;"></p>
+      </div>
+      <div class="modal-foot">
+        <div class="modal-foot-row">
+          <button id="btn-confirm-cancel" class="btn-secondary" type="button">Abbrechen</button>
+          <button id="btn-confirm-ok" class="btn-primary" type="button">Bestätigen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'schocken_pwa_state_v1';
+      const ARCHIVE_KEY = 'schocken_pwa_archive_v1';
+      const MAX_UNDO = 25;
+      const MAX_ARCHIVE = 100;
+
+      // ---------- Default State ----------
+      function defaultState() {
+        return {
+          version: 1,
+          screen: 'setup',
+          settings: {
+            playerCount: 4,
+            playerNames: ['Spieler 1', 'Spieler 2', 'Spieler 3', 'Spieler 4', 'Spieler 5', 'Spieler 6'],
+            dunkelDoppel: true,
+            jule: false,
+            tieRule: 'vordermann', // 'vordermann' | 'nachfolger'
+            haptics: true
+          },
+          gameStarted: false,
+          phase: 'hinrunde', // 'hinrunde' | 'rueckrunde' | 'finale'
+          roundInHalf: 1,
+          stock: 13,
+          ddDecisionInHalf: null, // null | 'yes' | 'no'
+          vorlegerIdx: 0,
+          vorlegerMaxThrows: null, // null | 1 | 2 | 3
+          players: [], // { name, deckel }
+          finalistIndices: [],
+          hinrundeLoser: null,
+          rueckrundeLoser: null,
+          finalLoser: null,
+          needsFinale: false,
+          gameOver: false,
+          pendingHalfEnd: false,
+          halfEndMeta: null,
+          currentThrows: {}, // { playerIdx: [d1, d2, d3] }
+          straightFlags: {}, // { playerIdx: boolean (inOneThrow) }
+          activePlayerIdx: 0,
+          history: [],
+          undoStack: [],
+          archivedGameId: null
+        };
+      }
+
+      let state = loadState();
+      let archive = loadArchive();
+      let historyTab = 'current'; // 'current' | 'games' | 'stats'
+      let expandedArchiveIds = new Set();
+      let pendingOutcome = null;
+      let openPresetSub = null; // null | 'general' | 'strasse'
+      let wakeLockSentinel = null;
+      let wakeLockEnabled = false;
+      let deferredInstallPrompt = null;
+      let confirmCallback = null;
+      let modalStack = [];
+      let skipNextPop = false;
+      let swRegistration = null;
+      let isRefreshing = false;
+
+      // ---------- Storage & Migration ----------
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          const base = defaultState();
+          const merged = Object.assign({}, base, parsed);
+          merged.settings = Object.assign({}, base.settings, parsed.settings || {});
+          if (!Array.isArray(merged.settings.playerNames) || merged.settings.playerNames.length < 6) {
+            const names = base.settings.playerNames.slice();
+            (parsed.settings && parsed.settings.playerNames || []).forEach((n, i) => {
+              if (i < 6 && typeof n === 'string') names[i] = n;
+            });
+            merged.settings.playerNames = names;
+          }
+          if (merged.settings.tieRule !== 'vordermann' && merged.settings.tieRule !== 'nachfolger') {
+            merged.settings.tieRule = 'vordermann';
+          }
+          if (typeof merged.roundInHalf !== 'number' || merged.roundInHalf < 1) merged.roundInHalf = 1;
+          if (!merged.currentThrows || typeof merged.currentThrows !== 'object') merged.currentThrows = {};
+          if (!merged.straightFlags || typeof merged.straightFlags !== 'object') merged.straightFlags = {};
+          if (!Array.isArray(merged.history)) merged.history = [];
+          if (!Array.isArray(merged.undoStack)) merged.undoStack = [];
+          if (!Array.isArray(merged.finalistIndices)) merged.finalistIndices = [];
+          if (typeof merged.archivedGameId !== 'string') merged.archivedGameId = null;
+          return merged;
+        } catch (e) {
+          return defaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // ignore storage quota errors
+        }
+      }
+
+
+      function loadArchive() {
+        try {
+          const raw = localStorage.getItem(ARCHIVE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveArchive() {
+        try {
+          localStorage.setItem(ARCHIVE_KEY, JSON.stringify(archive));
+        } catch (e) {
+          // ignore storage quota errors
+        }
+      }
+
+      function normName(name) {
+        return String(name || '').trim().toLowerCase();
+      }
+
+      function formatDateTimeDe(iso) {
+        try {
+          const d = new Date(iso);
+          if (isNaN(d.getTime())) return '';
+          return d.toLocaleString('de-DE', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function archiveCurrentGame() {
+        if (state.archivedGameId) return state.archivedGameId;
+        if (!state.players || state.players.length < 2) return null;
+        const hName = state.hinrundeLoser !== null && state.players[state.hinrundeLoser]
+          ? state.players[state.hinrundeLoser].name : '–';
+        const rName = state.rueckrundeLoser !== null && state.players[state.rueckrundeLoser]
+          ? state.players[state.rueckrundeLoser].name : '–';
+        const fName = state.finalLoser !== null && state.players[state.finalLoser]
+          ? state.players[state.finalLoser].name
+          : (state.halfEndMeta ? state.halfEndMeta.loserName : '–');
+        const sameBoth = state.hinrundeLoser !== null && state.hinrundeLoser === state.rueckrundeLoser;
+        const id = 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const roundsCopy = state.history.map((r) => Object.assign({}, r));
+        const schockAusCount = roundsCopy.filter((r) => r.isSchockAus).length;
+        const record = {
+          id,
+          finishedAt: new Date().toISOString(),
+          players: state.players.map((p) => p.name),
+          settings: {
+            dunkelDoppel: Boolean(state.settings.dunkelDoppel),
+            jule: Boolean(state.settings.jule),
+            tieRule: state.settings.tieRule === 'nachfolger' ? 'nachfolger' : 'vordermann'
+          },
+          hinrundeLoserName: hName,
+          rueckrundeLoserName: rName,
+          finalLoserName: fName,
+          sameBoth,
+          totalRounds: roundsCopy.length,
+          schockAusCount,
+          rounds: roundsCopy
+        };
+        archive.unshift(record);
+        if (archive.length > MAX_ARCHIVE) archive = archive.slice(0, MAX_ARCHIVE);
+        state.archivedGameId = id;
+        saveArchive();
+        return id;
+      }
+
+      function removeArchivedGame(id) {
+        if (!id) return false;
+        const before = archive.length;
+        archive = archive.filter((g) => g.id !== id);
+        if (archive.length !== before) {
+          expandedArchiveIds.delete(id);
+          saveArchive();
+          return true;
+        }
+        return false;
+      }
+
+      function computeArchiveStats() {
+        const map = new Map();
+        // Iterate oldest -> newest so display name reflects most recent spelling
+        const chronological = archive.slice().reverse();
+        chronological.forEach((g) => {
+          const seenInGame = new Set();
+          (g.players || []).forEach((raw) => {
+            const key = normName(raw);
+            if (!key) return;
+            if (!map.has(key)) {
+              map.set(key, {
+                name: String(raw).trim(),
+                played: 0,
+                overallLosses: 0,
+                hinLosses: 0,
+                rueckLosses: 0,
+                finaleLosses: 0,
+                schockAusThrown: 0
+              });
+            }
+            const entry = map.get(key);
+            entry.name = String(raw).trim();
+            if (!seenInGame.has(key)) {
+              entry.played += 1;
+              seenInGame.add(key);
+            }
+          });
+
+          const fKey = normName(g.finalLoserName);
+          if (fKey && map.has(fKey)) {
+            map.get(fKey).overallLosses += 1;
+            if (!g.sameBoth) map.get(fKey).finaleLosses += 1;
+          }
+          const hKey = normName(g.hinrundeLoserName);
+          if (hKey && map.has(hKey)) map.get(hKey).hinLosses += 1;
+          const rKey = normName(g.rueckrundeLoserName);
+          if (rKey && map.has(rKey)) map.get(rKey).rueckLosses += 1;
+
+          (g.rounds || []).forEach((r) => {
+            if (r.isSchockAus) {
+              const wKey = normName(r.winner);
+              if (wKey && map.has(wKey)) map.get(wKey).schockAusThrown += 1;
+            }
+          });
+        });
+
+        return Array.from(map.values()).sort((a, b) => {
+          if (b.overallLosses !== a.overallLosses) return b.overallLosses - a.overallLosses;
+          if (b.played !== a.played) return b.played - a.played;
+          return a.name.localeCompare(b.name, 'de');
+        });
+      }
+
+      function updateArchiveBadges() {
+        const gCount = archive.length;
+        const gLabel = `${gCount} ${gCount === 1 ? 'Spiel' : 'Spiele'}`;
+        const badgeEl = $('setup-archive-badge');
+        if (badgeEl) badgeEl.textContent = gLabel;
+        const subEl = $('setup-archive-sub');
+        if (subEl) {
+          if (gCount > 0) {
+            const latest = archive[0];
+            const dt = formatDateTimeDe(latest.finishedAt);
+            subEl.textContent = `Zuletzt: ${latest.finalLoserName} verloren${dt ? ' (' + dt.split(',')[0] + ')' : ''}`;
+          } else {
+            subEl.textContent = 'Beendete Spiele werden lokal gespeichert';
+          }
+        }
+        const menuCount = $('menu-history-count');
+        if (menuCount) {
+          const rCount = state.history.length;
+          menuCount.textContent = `${rCount} ${rCount === 1 ? 'Runde' : 'Runden'} · ${gLabel}`;
+        }
+      }
+
+      // ---------- Helpers ----------
+      function $(id) { return document.getElementById(id); }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+      }
+
+      function haptic(pattern) {
+        if (!state.settings.haptics) return;
+        if (navigator.vibrate) {
+          try { navigator.vibrate(pattern); } catch (e) {}
+        }
+      }
+
+      function phaseLabel(p) {
+        if (p === 'hinrunde') return 'Hinrunde';
+        if (p === 'rueckrunde') return 'Rückrunde';
+        return 'Finale';
+      }
+
+      function isDunkelEligibleNow() {
+        return Boolean(
+          state.settings.dunkelDoppel &&
+          state.phase !== 'finale' &&
+          state.roundInHalf === 1
+        );
+      }
+
+      function isPlayerInMatch(idx) {
+        if (state.phase === 'finale') {
+          return state.finalistIndices.indexOf(idx) !== -1;
+        }
+        return true;
+      }
+
+      function isPlayerSafe(idx) {
+        return isPlayerInMatch(idx) && state.stock === 0 && state.players[idx] && state.players[idx].deckel === 0;
+      }
+
+      function isPlayerActive(idx) {
+        return isPlayerInMatch(idx) && !isPlayerSafe(idx);
+      }
+
+      function getOrderedPlayersAll() {
+        const n = state.players.length;
+        if (!n) return [];
+        const start = ((state.vorlegerIdx % n) + n) % n;
+        const result = [];
+        for (let offset = 0; offset < n; offset++) {
+          const idx = (start + offset) % n;
+          result.push({
+            playerIndex: idx,
+            player: state.players[idx],
+            rawOffset: offset
+          });
+        }
+        return result;
+      }
+
+      function getActiveOrderedPlayers() {
+        const list = getOrderedPlayersAll().filter((p) => isPlayerActive(p.playerIndex));
+        return list.map((entry, idx) => Object.assign({}, entry, { orderIndex: idx }));
+      }
+
+      function isStraightDice(dice) {
+        if (!Array.isArray(dice) || dice.length !== 3) return false;
+        const s = dice.slice().sort((a, b) => a - b);
+        return s[0] + 1 === s[1] && s[1] + 1 === s[2];
+      }
+
+      // ---------- Dice SVG ----------
+      function dieSvg(val, size, lightTheme) {
+        const s = size || 28;
+        const bg = lightTheme === false ? '#1e293b' : (val === 1 ? '#fffbeb' : '#fef3c7');
+        const stroke = lightTheme === false ? '#475569' : (val === 1 ? '#f59e0b' : '#d97706');
+        const pip = val === 1 ? '#b91c1c' : '#0f1419';
+        const coords = {
+          1: [[16, 16]],
+          2: [[9.5, 9.5], [22.5, 22.5]],
+          3: [[9.5, 9.5], [16, 16], [22.5, 22.5]],
+          4: [[9.5, 9.5], [22.5, 9.5], [9.5, 22.5], [22.5, 22.5]],
+          5: [[9.5, 9.5], [22.5, 9.5], [16, 16], [9.5, 22.5], [22.5, 22.5]],
+          6: [[9.5, 8.5], [22.5, 8.5], [9.5, 16], [22.5, 16], [9.5, 23.5], [22.5, 23.5]]
+        };
+        const r = val === 1 ? 4.2 : 2.9;
+        const circles = (coords[val] || []).map(
+          ([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${pip}"/>`
+        ).join('');
+        return `<svg width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true">` +
+          `<rect x="1.5" y="1.5" width="29" height="29" rx="6.5" fill="${bg}" stroke="${stroke}" stroke-width="2"/>` +
+          circles + `</svg>`;
+      }
+
+      // ---------- Throw Evaluation ----------
+      function evaluateThrow(dice, straightInOneThrow) {
+        if (!Array.isArray(dice) || dice.length !== 3) return null;
+        const s = dice.slice().sort((a, b) => a - b);
+        const [a, b, c] = s;
+
+        if (a === 1 && b === 1 && c === 1) {
+          return {
+            category: 'schock_aus',
+            rank: 600,
+            subRank: 0,
+            deckel: 13,
+            label: 'Schock aus',
+            shortLabel: 'Schock aus',
+            isStraight: false,
+            inOneThrow: false,
+            isSchockAus: true,
+            isJule: false,
+            sortedDisplay: [1, 1, 1]
+          };
+        }
+
+        if (state.settings.jule && a === 1 && b === 2 && c === 4) {
+          return {
+            category: 'jule',
+            rank: 550,
+            subRank: 0,
+            deckel: 7,
+            label: 'Jule (4-2-1)',
+            shortLabel: 'Jule',
+            isStraight: false,
+            inOneThrow: false,
+            isSchockAus: false,
+            isJule: true,
+            sortedDisplay: [4, 2, 1]
+          };
+        }
+
+        if (a === 1 && b === 1 && c >= 2) {
+          return {
+            category: 'schock',
+            rank: 500,
+            subRank: c,
+            deckel: c,
+            label: 'Schock ' + c,
+            shortLabel: 'Schock ' + c,
+            isStraight: false,
+            inOneThrow: false,
+            isSchockAus: false,
+            isJule: false,
+            sortedDisplay: [1, 1, c]
+          };
+        }
+
+        if (a === b && b === c && a >= 2) {
+          return {
+            category: 'general',
+            rank: 400,
+            subRank: a,
+            deckel: 3,
+            label: 'General ' + a,
+            shortLabel: 'General ' + a,
+            isStraight: false,
+            inOneThrow: false,
+            isSchockAus: false,
+            isJule: false,
+            sortedDisplay: [a, a, a]
+          };
+        }
+
+        if (a + 1 === b && b + 1 === c) {
+          const inOne = straightInOneThrow !== false;
+          if (inOne) {
+            return {
+              category: 'strasse',
+              rank: 300,
+              subRank: c,
+              deckel: 2,
+              label: `Straße (${a}-${b}-${c})`,
+              shortLabel: `Straße ${a}-${b}-${c}`,
+              isStraight: true,
+              inOneThrow: true,
+              isSchockAus: false,
+              isJule: false,
+              sortedDisplay: [c, b, a]
+            };
+          } else {
+            const val = c * 100 + b * 10 + a;
+            return {
+              category: 'einfach',
+              rank: 100,
+              subRank: val,
+              deckel: 1,
+              label: `Gebaut (${c}-${b}-${a})`,
+              shortLabel: `${c}-${b}-${a}`,
+              isStraight: true,
+              inOneThrow: false,
+              isSchockAus: false,
+              isJule: false,
+              sortedDisplay: [c, b, a]
+            };
+          }
+        }
+
+        const val = c * 100 + b * 10 + a;
+        const txt = `${c}-${b}-${a}`;
+        return {
+          category: 'einfach',
+          rank: 100,
+          subRank: val,
+          deckel: 1,
+          label: val === 221 ? '2-2-1 (Tiefster!)' : txt,
+          shortLabel: txt,
+          isStraight: false,
+          inOneThrow: false,
+          isSchockAus: false,
+          isJule: false,
+          sortedDisplay: [c, b, a]
+        };
+      }
+
+      function compareEntries(a, b) {
+        if (a.eval.rank !== b.eval.rank) return a.eval.rank - b.eval.rank;
+        if (a.eval.subRank !== b.eval.subRank) return a.eval.subRank - b.eval.subRank;
+        // Exact tie
+        if (state.settings.tieRule === 'vordermann') {
+          return b.orderIndex - a.orderIndex; // earlier thrower wins
+        }
+        return a.orderIndex - b.orderIndex; // later thrower wins
+      }
+
+      function computeRoundOutcome(ddApplied) {
+        const active = getActiveOrderedPlayers();
+        const entries = active.map((entry) => {
+          const dice = state.currentThrows[entry.playerIndex] || [];
+          const inOne = state.straightFlags[entry.playerIndex] !== false;
+          return Object.assign({}, entry, {
+            dice: dice.slice(),
+            eval: evaluateThrow(dice, inOne)
+          });
+        });
+
+        const sorted = entries.slice().sort((a, b) => compareEntries(b, a)); // best first
+        const winner = sorted[0];
+        const loser = sorted[sorted.length - 1];
+
+        const winTies = entries.filter(
+          (e) => e.playerIndex !== winner.playerIndex &&
+                 e.eval.rank === winner.eval.rank &&
+                 e.eval.subRank === winner.eval.subRank
+        );
+        const loseTies = entries.filter(
+          (e) => e.playerIndex !== loser.playerIndex &&
+                 e.eval.rank === loser.eval.rank &&
+                 e.eval.subRank === loser.eval.subRank
+        );
+
+        const isPhase1 = state.stock > 0;
+        const isSchockAus = winner.eval.isSchockAus;
+        const baseDeckel = winner.eval.deckel;
+        const rawPenalty = isSchockAus ? 13 : (ddApplied ? baseDeckel * 2 : baseDeckel);
+
+        let transferred = 0;
+        let expired = 0;
+        let newStock = state.stock;
+        let newWinnerDeckel = winner.player.deckel;
+        let newLoserDeckel = loser.player.deckel;
+        let halfEnds = false;
+        let halfEndReason = null;
+        let enteredPhase2 = false;
+        let winnerSafeNow = false;
+
+        if (isSchockAus) {
+          halfEnds = true;
+          halfEndReason = 'schock_aus';
+          newStock = 0;
+          transferred = isPhase1 ? state.stock : (13 - loser.player.deckel);
+          newLoserDeckel = 13;
+        } else if (isPhase1) {
+          transferred = Math.min(rawPenalty, state.stock);
+          expired = Math.max(0, rawPenalty - state.stock);
+          newStock = state.stock - transferred;
+          newLoserDeckel = loser.player.deckel + transferred;
+          if (newLoserDeckel >= 13) {
+            halfEnds = true;
+            halfEndReason = '13_deckel';
+          } else if (newStock === 0) {
+            enteredPhase2 = true;
+          }
+        } else {
+          transferred = Math.min(rawPenalty, winner.player.deckel);
+          expired = Math.max(0, rawPenalty - winner.player.deckel);
+          newWinnerDeckel = winner.player.deckel - transferred;
+          newLoserDeckel = loser.player.deckel + transferred;
+          if (newLoserDeckel >= 13) {
+            halfEnds = true;
+            halfEndReason = '13_deckel';
+          } else if (newWinnerDeckel === 0) {
+            winnerSafeNow = true;
+          }
+        }
+
+        return {
+          sorted,
+          winner,
+          loser,
+          winTies,
+          loseTies,
+          isPhase1,
+          isSchockAus,
+          ddApplied: Boolean(ddApplied),
+          baseDeckel,
+          rawPenalty,
+          transferred,
+          expired,
+          availableBefore: isPhase1 ? state.stock : winner.player.deckel,
+          newStock,
+          newWinnerDeckel,
+          newLoserDeckel,
+          halfEnds,
+          halfEndReason,
+          enteredPhase2,
+          winnerSafeNow
+        };
+      }
+
+      // ---------- Modal & Android Back-Gesture Stack ----------
+      function openModal(id) {
+        const el = $(id);
+        if (!el) return;
+        if (modalStack.indexOf(id) !== -1) return;
+        el.classList.remove('hidden');
+        modalStack.push(id);
+        try {
+          window.history.pushState({ modal: id, depth: modalStack.length }, '');
+        } catch (e) {}
+      }
+
+      function closeModal(id, fromPop) {
+        const idx = modalStack.indexOf(id);
+        if (idx === -1) {
+          const el = $(id);
+          if (el) el.classList.add('hidden');
+          return;
+        }
+        // Close target and anything above it
+        const toPop = modalStack.length - idx;
+        for (let i = 0; i < toPop; i++) {
+          const mId = modalStack.pop();
+          const mEl = $(mId);
+          if (mEl) mEl.classList.add('hidden');
+        }
+        if (!fromPop && toPop > 0) {
+          skipNextPop = true;
+          try {
+            window.history.go(-toPop);
+          } catch (e) {
+            skipNextPop = false;
+          }
+          setTimeout(() => { skipNextPop = false; }, 120);
+        }
+      }
+
+      window.addEventListener('popstate', () => {
+        if (skipNextPop) {
+          skipNextPop = false;
+          return;
+        }
+        if (modalStack.length > 0) {
+          const topId = modalStack[modalStack.length - 1];
+          closeModal(topId, true);
+        }
+      });
+
+      function openConfirm(title, text, okLabel, onOk) {
+        $('confirm-title').textContent = title;
+        $('confirm-text').textContent = text;
+        $('btn-confirm-ok').textContent = okLabel || 'Bestätigen';
+        confirmCallback = onOk;
+        openModal('modal-confirm');
+      }
+
+      // ---------- Wake Lock ----------
+      function updateWakeLockUI(extraMsg) {
+        const tog = $('tog-wakelock');
+        const status = $('wakelock-status');
+        tog.classList.toggle('on', wakeLockEnabled);
+        tog.setAttribute('aria-checked', String(wakeLockEnabled));
+
+        if (extraMsg) {
+          status.textContent = extraMsg;
+          return;
+        }
+        if (!('wakeLock' in navigator)) {
+          status.textContent = 'Von diesem Browser nicht unterstützt';
+        } else if (window.location.protocol === 'file:') {
+          status.textContent = 'Blockiert unter file:// (erst per HTTPS aktiv)';
+        } else if (wakeLockSentinel) {
+          status.textContent = 'Aktiv – Display bleibt an';
+        } else if (wakeLockEnabled) {
+          status.textContent = 'Bereit (wird reaktiviert)';
+        } else {
+          status.textContent = 'Aus';
+        }
+      }
+
+      async function requestWakeLock() {
+        if (!('wakeLock' in navigator)) {
+          updateWakeLockUI('Von diesem Browser nicht unterstützt');
+          return false;
+        }
+        try {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+            updateWakeLockUI();
+          });
+          updateWakeLockUI();
+          return true;
+        } catch (err) {
+          wakeLockSentinel = null;
+          if (window.location.protocol === 'file:') {
+            updateWakeLockUI('Blockiert unter file:// (HTTPS nötig)');
+          } else {
+            updateWakeLockUI('Konnte nicht aktiviert werden');
+          }
+          return false;
+        }
+      }
+
+      async function toggleWakeLock() {
+        haptic(12);
+        if (wakeLockEnabled) {
+          wakeLockEnabled = false;
+          if (wakeLockSentinel) {
+            try { await wakeLockSentinel.release(); } catch (e) {}
+            wakeLockSentinel = null;
+          }
+          updateWakeLockUI();
+          showToast('Display-Wachhalten aus');
+        } else {
+          wakeLockEnabled = true;
+          const ok = await requestWakeLock();
+          if (ok) showToast('Display bleibt an');
+          else showToast('Wake Lock auf diesem Gerät/Pfad nicht verfügbar');
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && wakeLockEnabled && !wakeLockSentinel) {
+          requestWakeLock();
+        }
+      });
+
+      // ---------- Share Helper ----------
+      function getAppShareUrl() {
+        if (window.location.protocol.startsWith('http')) {
+          return window.location.href.split('#')[0];
+        }
+        return 'https://flouh91.github.io/schocken/';
+      }
+
+      async function shareText(title, text, url) {
+        haptic(12);
+        if (navigator.share) {
+          try {
+            const payload = url ? { title, text, url } : { title, text };
+            await navigator.share(payload);
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        const full = url ? `${text}\n${url}` : text;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(full);
+            showToast('In Zwischenablage kopiert');
+            return;
+          } catch (e) {}
+        }
+        // Fallback textarea copy
+        const ta = document.createElement('textarea');
+        ta.value = full;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('In Zwischenablage kopiert');
+        } catch (e) {
+          showToast('Teilen nicht verfügbar');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // ---------- Rendering: Setup ----------
+      function renderSetup() {
+        $('view-setup').classList.remove('hidden');
+        $('view-game').classList.add('hidden');
+
+        $('btn-resume-saved').classList.toggle('hidden', !state.gameStarted);
+        updateArchiveBadges();
+
+        // Count row 2..6
+        const countRow = $('player-count-row');
+        countRow.innerHTML = '';
+        for (let c = 2; c <= 6; c++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'count-btn' + (state.settings.playerCount === c ? ' active' : '');
+          btn.textContent = String(c);
+          btn.addEventListener('click', () => {
+            haptic(10);
+            state.settings.playerCount = c;
+            saveState();
+            renderSetup();
+          });
+          countRow.appendChild(btn);
+        }
+
+        // Name inputs
+        const nameList = $('name-list');
+        nameList.innerHTML = '';
+        for (let i = 0; i < state.settings.playerCount; i++) {
+          const row = document.createElement('div');
+          row.className = 'name-item';
+          const badge = document.createElement('span');
+          badge.className = 'name-idx';
+          badge.textContent = String(i + 1);
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.className = 'name-input';
+          inp.maxLength = 20;
+          inp.autocomplete = 'off';
+          inp.setAttribute('autocapitalize', 'words');
+          inp.enterKeyHint = i === state.settings.playerCount - 1 ? 'done' : 'next';
+          inp.placeholder = `Spieler ${i + 1}`;
+          inp.value = state.settings.playerNames[i] || '';
+          inp.addEventListener('input', (e) => {
+            state.settings.playerNames[i] = e.target.value;
+            saveState();
+          });
+          inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              const inputs = nameList.querySelectorAll('input');
+              if (i < inputs.length - 1) inputs[i + 1].focus();
+              else inp.blur();
+            }
+          });
+          row.appendChild(badge);
+          row.appendChild(inp);
+          nameList.appendChild(row);
+        }
+
+        // Toggles
+        const ddTog = $('tog-dd');
+        ddTog.classList.toggle('on', state.settings.dunkelDoppel);
+        ddTog.setAttribute('aria-checked', String(state.settings.dunkelDoppel));
+
+        const juleTog = $('tog-jule');
+        juleTog.classList.toggle('on', state.settings.jule);
+        juleTog.setAttribute('aria-checked', String(state.settings.jule));
+
+        const hapTog = $('tog-haptics-setup');
+        hapTog.classList.toggle('on', state.settings.haptics);
+        hapTog.setAttribute('aria-checked', String(state.settings.haptics));
+
+        $('seg-vordermann').classList.toggle('active', state.settings.tieRule === 'vordermann');
+        $('seg-nachfolger').classList.toggle('active', state.settings.tieRule === 'nachfolger');
+        $('tie-desc').textContent = state.settings.tieRule === 'vordermann'
+          ? 'Der frühere Spieler (Vordermann) in der aktuellen Rundenreihenfolge liegt vorn.'
+          : 'Der spätere Spieler (Nachfolger) in der aktuellen Rundenreihenfolge liegt vorn.';
+      }
+
+      // ---------- Rendering: Game ----------
+      function renderGame(shouldScrollActive) {
+        $('view-setup').classList.add('hidden');
+        $('view-game').classList.remove('hidden');
+
+        // Header
+        const phEl = $('hud-phase');
+        phEl.textContent = phaseLabel(state.phase);
+        phEl.classList.toggle('finale', state.phase === 'finale');
+        $('hud-round').textContent = `R${state.roundInHalf}`;
+
+        const stockEl = $('hud-stock');
+        if (state.stock > 0) {
+          stockEl.textContent = `Stock: ${state.stock}`;
+          stockEl.classList.remove('phase2');
+        } else {
+          stockEl.textContent = 'Phase 2';
+          stockEl.classList.add('phase2');
+        }
+
+        // Reopen Half-End Banner
+        const reopenBanner = $('reopen-half-banner');
+        if (state.pendingHalfEnd) {
+          reopenBanner.classList.remove('hidden');
+          $('reopen-half-text').textContent = state.gameOver
+            ? 'Spiel beendet – Ergebnis ansehen'
+            : `${phaseLabel(state.phase)} beendet`;
+        } else {
+          reopenBanner.classList.add('hidden');
+        }
+
+        // DD status pill
+        const ddPill = $('dd-status-pill');
+        if (state.settings.dunkelDoppel) {
+          ddPill.classList.remove('hidden');
+          if (state.phase === 'finale') {
+            ddPill.className = 'dd-pill';
+            ddPill.textContent = 'DD: im Finale aus';
+          } else if (state.roundInHalf === 1) {
+            ddPill.className = 'dd-pill eligible';
+            ddPill.textContent = '⚡ Dunkel-Doppel möglich (Abfrage beim Auswerten)';
+          } else if (state.ddDecisionInHalf === 'yes') {
+            ddPill.className = 'dd-pill';
+            ddPill.textContent = 'DD: in Runde 1 genutzt';
+          } else {
+            ddPill.className = 'dd-pill';
+            ddPill.textContent = 'DD: Start-Runde vorbei';
+          }
+        } else {
+          ddPill.classList.add('hidden');
+        }
+
+        $('tie-status-pill').textContent =
+          `Gleichstand: ${state.settings.tieRule === 'vordermann' ? 'Vordermann' : 'Nachfolger'}`;
+
+        // Throws chips & Randomize start player (Round 1 only)
+        document.querySelectorAll('.throw-chip').forEach((ch) => {
+          const val = Number(ch.dataset.throws);
+          ch.classList.toggle('active', state.vorlegerMaxThrows === val);
+        });
+        $('btn-rand-vorleger').classList.toggle('hidden', !(state.roundInHalf === 1 && !state.pendingHalfEnd));
+
+        // Ensure activePlayerIdx is valid and active
+        const activeOrdered = getActiveOrderedPlayers();
+        if (activeOrdered.length > 0 && !activeOrdered.some((e) => e.playerIndex === state.activePlayerIdx)) {
+          state.activePlayerIdx = activeOrdered[0].playerIndex;
+        }
+
+        // Render Player List (active in Vorleger order first, then safe/spectator)
+        const listEl = $('player-list');
+        const prevScroll = listEl.parentElement.scrollTop;
+        listEl.innerHTML = '';
+
+        const orderedAll = getOrderedPlayersAll();
+        const activeList = orderedAll.filter((e) => isPlayerActive(e.playerIndex));
+        const inactiveList = orderedAll.filter((e) => !isPlayerActive(e.playerIndex));
+
+        activeList.forEach((entry, orderPos) => {
+          const idx = entry.playerIndex;
+          const p = entry.player;
+          const dice = state.currentThrows[idx] || [];
+          const isSel = idx === state.activePlayerIdx;
+          const isDone = dice.length === 3;
+          const inOne = state.straightFlags[idx] !== false;
+          const ev = isDone ? evaluateThrow(dice, inOne) : null;
+
+          const card = document.createElement('div');
+          card.className = 'player-card' + (isSel ? ' active' : '') + (isDone ? ' done' : '');
+          card.dataset.playerIdx = String(idx);
+
+          const orderTxt = orderPos === 0 ? 'Vorleger' : `${orderPos + 1}.`;
+          let evalTxt = isSel ? 'Würfel antippen…' : 'Offen';
+          let evalCls = 'pc-eval';
+          if (ev) {
+            evalTxt = `${ev.label} · ${ev.isSchockAus ? 'Alle (13)' : ev.deckel + ' Deckel'}`;
+            if (ev.isSchockAus) evalCls += ' schockaus';
+            else if (ev.isJule) evalCls += ' jule';
+            else if (ev.deckel >= 2) evalCls += ' strong';
+          }
+
+          let diceHtml = '';
+          for (let d = 0; d < 3; d++) {
+            if (dice[d]) {
+              diceHtml += `<span class="die-slot filled">${dieSvg(dice[d], 30, true)}</span>`;
+            } else {
+              diceHtml += `<span class="die-slot"></span>`;
+            }
+          }
+
+          const badgeCls = p.deckel >= 9 ? 'deckel-badge danger' : 'deckel-badge';
+          card.innerHTML =
+            `<div class="pc-main">` +
+              `<div class="pc-left">` +
+                `<span class="order-tag${orderPos === 0 ? ' vorleger' : ''}">${orderTxt}</span>` +
+                `<div class="pc-info">` +
+                  `<div class="pc-name-row">` +
+                    `<span class="pc-name">${escapeHtml(p.name)}</span>` +
+                    `<span class="${badgeCls}">${p.deckel} D</span>` +
+                  `</div>` +
+                  `<div class="${evalCls}">${escapeHtml(evalTxt)}</div>` +
+                `</div>` +
+              `</div>` +
+              `<div class="pc-dice">${diceHtml}</div>` +
+            `</div>`;
+
+          card.addEventListener('click', () => {
+            if (state.pendingHalfEnd) return;
+            haptic(8);
+            state.activePlayerIdx = idx;
+            saveState();
+            renderGame(false);
+          });
+
+          // Inline straight 1-throw check
+          if (isDone && isStraightDice(dice)) {
+            const sRow = document.createElement('div');
+            sRow.className = 'straight-toggle-row';
+            sRow.innerHTML =
+              `<span>Straße in 1 Wurf?</span>` +
+              `<div class="straight-pills">` +
+                `<button type="button" class="straight-pill yes${inOne ? ' active' : ''}">Ja · 2D</button>` +
+                `<button type="button" class="straight-pill no${!inOne ? ' active' : ''}">Nein · 1D</button>` +
+              `</div>`;
+            sRow.querySelector('.yes').addEventListener('click', (e) => {
+              e.stopPropagation();
+              haptic(12);
+              state.straightFlags[idx] = true;
+              saveState();
+              renderGame(false);
+            });
+            sRow.querySelector('.no').addEventListener('click', (e) => {
+              e.stopPropagation();
+              haptic(12);
+              state.straightFlags[idx] = false;
+              saveState();
+              renderGame(false);
+            });
+            card.appendChild(sRow);
+          }
+
+          listEl.appendChild(card);
+        });
+
+        inactiveList.forEach((entry) => {
+          const idx = entry.playerIndex;
+          const p = entry.player;
+          const safe = isPlayerSafe(idx);
+          const card = document.createElement('div');
+          card.className = 'player-card ' + (safe ? 'safe' : 'spectator');
+          card.innerHTML =
+            `<div class="pc-main">` +
+              `<div class="pc-left">` +
+                `<span class="order-tag">${safe ? 'RAUS' : 'Pause'}</span>` +
+                `<div class="pc-info">` +
+                  `<div class="pc-name-row">` +
+                    `<span class="pc-name">${escapeHtml(p.name)}</span>` +
+                    `<span class="deckel-badge ${safe ? 'safe-zero' : ''}">${p.deckel} D</span>` +
+                  `</div>` +
+                  `<div class="pc-eval ${safe ? 'safe-txt' : ''}">${safe ? 'Gesichert (0 Deckel) – wird übersprungen' : 'Zuschauer im Finale'}</div>` +
+                `</div>` +
+              `</div>` +
+            `</div>`;
+          listEl.appendChild(card);
+        });
+
+        // Dock header
+        const curPlayer = state.players[state.activePlayerIdx];
+        const curDice = state.currentThrows[state.activePlayerIdx] || [];
+        const curEv = curDice.length === 3 ? evaluateThrow(curDice, state.straightFlags[state.activePlayerIdx] !== false) : null;
+        $('dock-player-name').textContent = curPlayer ? curPlayer.name : '–';
+        $('dock-player-eval').textContent = curEv ? `· ${curEv.shortLabel}` : (curDice.length ? `· ${curDice.length}/3` : '');
+        $('btn-clear-die').disabled = curDice.length === 0 || state.pendingHalfEnd;
+        $('btn-undo-round').disabled = state.undoStack.length === 0;
+
+        // Preset row (always visible equal columns!)
+        renderPresets();
+
+        // Keypad
+        renderKeypad();
+
+        // Evaluate button
+        const doneCount = activeList.filter((e) => (state.currentThrows[e.playerIndex] || []).length === 3).length;
+        const totalActive = activeList.length;
+        const evalBtn = $('btn-evaluate');
+        if (state.pendingHalfEnd) {
+          evalBtn.disabled = false;
+          evalBtn.textContent = state.gameOver ? 'Ergebnis anzeigen' : 'Hälften-Auswertung öffnen';
+        } else if (doneCount === totalActive && totalActive >= 2) {
+          evalBtn.disabled = false;
+          evalBtn.textContent = isDunkelEligibleNow()
+            ? 'Runde auswerten (DD-Check)'
+            : 'Runde auswerten';
+        } else {
+          evalBtn.disabled = true;
+          evalBtn.textContent = `Noch ${totalActive - doneCount} Wurf offen (${doneCount}/${totalActive})`;
+        }
+
+        // Scroll behavior
+        if (shouldScrollActive) {
+          const targetCard = listEl.querySelector(`.player-card[data-player-idx="${state.activePlayerIdx}"]`);
+          if (targetCard) {
+            setTimeout(() => {
+              targetCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 30);
+          }
+        } else {
+          listEl.parentElement.scrollTop = prevScroll;
+        }
+
+        // Menu stats & wake lock text
+        updateArchiveBadges();
+        const hapMenu = $('tog-haptics-menu');
+        hapMenu.classList.toggle('on', state.settings.haptics);
+        hapMenu.setAttribute('aria-checked', String(state.settings.haptics));
+        updateWakeLockUI();
+      }
+
+      function renderPresets() {
+        const row = $('preset-row');
+        const sub = $('sub-preset-row');
+        const hasJule = state.settings.jule;
+        const cols = hasJule ? 5 : 4;
+        row.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+        row.innerHTML = '';
+
+        const items = [
+          { label: 'Schock aus', cls: 'accent-red', action: () => setPresetThrow([1, 1, 1], true) },
+          { label: 'General ▾', cls: openPresetSub === 'general' ? 'open' : '', action: () => toggleSub('general') },
+          { label: 'Straße ▾', cls: openPresetSub === 'strasse' ? 'open' : '', action: () => toggleSub('strasse') }
+        ];
+        if (hasJule) {
+          items.push({ label: 'Jule', cls: 'accent-blue', action: () => setPresetThrow([4, 2, 1], true) });
+        }
+        items.push({ label: '2-2-1', cls: '', action: () => setPresetThrow([2, 2, 1], true) });
+
+        items.forEach((it) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'preset-btn ' + it.cls;
+          b.textContent = it.label;
+          b.disabled = state.pendingHalfEnd;
+          b.addEventListener('click', it.action);
+          row.appendChild(b);
+        });
+
+        if (!openPresetSub || state.pendingHalfEnd) {
+          sub.classList.add('hidden');
+          sub.innerHTML = '';
+        } else if (openPresetSub === 'general') {
+          sub.classList.remove('hidden');
+          sub.style.gridTemplateColumns = 'repeat(5, 1fr)';
+          sub.innerHTML = '';
+          [6, 5, 4, 3, 2].forEach((v) => {
+            const sb = document.createElement('button');
+            sb.type = 'button';
+            sb.className = 'sub-preset-btn';
+            sb.textContent = `${v}-${v}-${v}`;
+            sb.addEventListener('click', () => {
+              openPresetSub = null;
+              setPresetThrow([v, v, v], true);
+            });
+            sub.appendChild(sb);
+          });
+        } else if (openPresetSub === 'strasse') {
+          sub.classList.remove('hidden');
+          sub.style.gridTemplateColumns = 'repeat(4, 1fr)';
+          sub.innerHTML = '';
+          [[4, 5, 6], [3, 4, 5], [2, 3, 4], [1, 2, 3]].forEach((arr) => {
+            const sb = document.createElement('button');
+            sb.type = 'button';
+            sb.className = 'sub-preset-btn';
+            sb.textContent = arr.join('-');
+            sb.addEventListener('click', () => {
+              openPresetSub = null;
+              state.straightFlags[state.activePlayerIdx] = true;
+              setPresetThrow(arr, true);
+            });
+            sub.appendChild(sb);
+          });
+        }
+      }
+
+      function toggleSub(name) {
+        haptic(8);
+        openPresetSub = openPresetSub === name ? null : name;
+        renderPresets();
+      }
+
+      function renderKeypad() {
+        const kp = $('keypad');
+        if (kp.children.length === 6) {
+          Array.from(kp.children).forEach((b) => { b.disabled = state.pendingHalfEnd; });
+          return;
+        }
+        kp.innerHTML = '';
+        for (let v = 1; v <= 6; v++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'die-key' + (v === 1 ? ' one-key' : '');
+          btn.setAttribute('aria-label', `Würfel ${v}`);
+          btn.innerHTML = dieSvg(v, 36, true);
+          btn.disabled = state.pendingHalfEnd;
+          btn.addEventListener('click', () => pushDie(v));
+          kp.appendChild(btn);
+        }
+      }
+
+      // ---------- Dice Entry & Auto-Advance ----------
+      function advanceToNextIncomplete() {
+        const active = getActiveOrderedPlayers();
+        if (!active.length) return false;
+        const curPos = active.findIndex((e) => e.playerIndex === state.activePlayerIdx);
+        for (let step = 1; step <= active.length; step++) {
+          const cand = active[(curPos + step) % active.length];
+          if ((state.currentThrows[cand.playerIndex] || []).length < 3) {
+            state.activePlayerIdx = cand.playerIndex;
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function feedbackForCompletedThrow(dice, idx) {
+        const ev = evaluateThrow(dice, state.straightFlags[idx] !== false);
+        if (ev && (ev.isSchockAus || ev.isJule)) haptic([24, 40, 32]);
+        else haptic(18);
+      }
+
+      function pushDie(val) {
+        if (state.pendingHalfEnd) return;
+        const idx = state.activePlayerIdx;
+        if (!isPlayerActive(idx)) return;
+        let arr = (state.currentThrows[idx] || []).slice();
+        if (arr.length >= 3) {
+          // overwrite starting fresh on a full throw
+          arr = [val];
+          delete state.straightFlags[idx];
+          haptic(10);
+        } else {
+          arr.push(val);
+          if (arr.length < 3) haptic(10);
+        }
+        state.currentThrows[idx] = arr;
+        openPresetSub = null;
+
+        if (arr.length === 3) {
+          if (isStraightDice(arr) && state.straightFlags[idx] === undefined) {
+            state.straightFlags[idx] = true;
+          }
+          feedbackForCompletedThrow(arr, idx);
+          saveState();
+          renderGame(false);
+          setTimeout(() => {
+            if (state.activePlayerIdx === idx && (state.currentThrows[idx] || []).length === 3) {
+              const moved = advanceToNextIncomplete();
+              saveState();
+              renderGame(moved);
+            }
+          }, 150);
+        } else {
+          saveState();
+          renderGame(false);
+        }
+      }
+
+      function setPresetThrow(arr, autoAdvance) {
+        if (state.pendingHalfEnd) return;
+        const idx = state.activePlayerIdx;
+        if (!isPlayerActive(idx)) return;
+        state.currentThrows[idx] = arr.slice();
+        if (isStraightDice(arr)) {
+          state.straightFlags[idx] = true;
+        } else {
+          delete state.straightFlags[idx];
+        }
+        feedbackForCompletedThrow(arr, idx);
+        let moved = false;
+        if (autoAdvance) {
+          moved = advanceToNextIncomplete();
+        }
+        saveState();
+        renderGame(moved);
+      }
+
+      function clearLastDie() {
+        if (state.pendingHalfEnd) return;
+        haptic(8);
+        const idx = state.activePlayerIdx;
+        const arr = (state.currentThrows[idx] || []).slice();
+        if (arr.length > 0) {
+          arr.pop();
+          state.currentThrows[idx] = arr;
+          if (arr.length < 3) delete state.straightFlags[idx];
+          saveState();
+          renderGame(false);
+        }
+      }
+
+      // ---------- Evaluation Flow ----------
+      function startEvaluation() {
+        haptic(14);
+        if (state.pendingHalfEnd) {
+          renderHalfEndModal();
+          openModal('modal-half-end');
+          return;
+        }
+        if (isDunkelEligibleNow()) {
+          openModal('modal-dd');
+        } else {
+          showEvalModal(false);
+        }
+      }
+
+      function showEvalModal(ddApplied) {
+        pendingOutcome = computeRoundOutcome(ddApplied);
+        const o = pendingOutcome;
+        const body = $('eval-body');
+        const winDiceHtml = o.winner.eval.sortedDisplay.map((d) => dieSvg(d, 26, true)).join('');
+        const loseDiceHtml = o.loser.eval.sortedDisplay.map((d) => dieSvg(d, 26, true)).join('');
+        const winPos = o.winner.orderIndex === 0 ? 'Vorleger' : `${o.winner.orderIndex + 1}.`;
+        const losePos = o.loser.orderIndex === 0 ? 'Vorleger' : `${o.loser.orderIndex + 1}.`;
+
+        let penaltyHeadline = '';
+        let penaltyDesc = '';
+        if (o.isSchockAus) {
+          penaltyHeadline = 'Schock aus! Alle 13 Deckel';
+          penaltyDesc = `${o.loser.player.name} verliert ${phaseLabel(state.phase)} sofort.`;
+        } else if (o.isPhase1) {
+          penaltyHeadline = `+${o.transferred} ${o.transferred === 1 ? 'Deckel' : 'Deckel'} aus dem Stock`;
+          penaltyDesc = `${o.loser.player.name}: ${o.loser.player.deckel} → ${o.newLoserDeckel} Deckel · Stock: ${state.stock} → ${o.newStock}`;
+        } else {
+          penaltyHeadline = `${o.transferred} ${o.transferred === 1 ? 'Deckel' : 'Deckel'} übergeben`;
+          penaltyDesc = `${o.winner.player.name} (${o.winner.player.deckel} → ${o.newWinnerDeckel}) gibt an ${o.loser.player.name} (${o.loser.player.deckel} → ${o.newLoserDeckel})`;
+        }
+
+        let notesHtml = '';
+        if (o.ddApplied && !o.isSchockAus) {
+          notesHtml += `<div class="note-box violet"><strong>Dunkel-Doppel (×2):</strong> Basiswurf ${o.baseDeckel} → verdoppelt auf <strong>${o.rawPenalty} Deckel</strong>.</div>`;
+        } else if (o.ddApplied && o.isSchockAus) {
+          notesHtml += `<div class="note-box violet"><strong>Dunkel-Doppel:</strong> Bei Schock aus endet die Hälfte ohnehin sofort.</div>`;
+        }
+
+        const tieWord = state.settings.tieRule === 'vordermann' ? 'Vordermann' : 'Nachfolger';
+        if (o.winTies.length > 0) {
+          const names = o.winTies.map((t) => escapeHtml(t.player.name)).join(', ');
+          notesHtml += `<div class="note-box amber"><strong>Gleichstand um Platz 1</strong> (${escapeHtml(o.winner.eval.shortLabel)}): ${escapeHtml(o.winner.player.name)} gewinnt als <strong>${tieWord}</strong> vor ${names}.</div>`;
+        }
+        if (o.loseTies.length > 0) {
+          const names = o.loseTies.map((t) => escapeHtml(t.player.name)).join(', ');
+          notesHtml += `<div class="note-box red"><strong>Gleichstand um den letzten Platz</strong> (${escapeHtml(o.loser.eval.shortLabel)}): ${names} liegt als <strong>${tieWord}</strong> vorn – ${escapeHtml(o.loser.player.name)} verliert.</div>`;
+        }
+        if (o.expired > 0 && !o.isSchockAus) {
+          const src = o.isPhase1 ? 'im Stock' : `bei ${escapeHtml(o.winner.player.name)}`;
+          notesHtml += `<div class="note-box amber"><strong>Restdeckel:</strong> Eigentlich ${o.rawPenalty} Deckel, aber nur noch ${o.availableBefore} ${src} verfügbar – <strong>${o.expired} ${o.expired === 1 ? 'verfällt' : 'verfallen'}</strong>.</div>`;
+        }
+        if (o.enteredPhase2) {
+          notesHtml += `<div class="note-box green"><strong>Stock ist leer!</strong> Ab der nächsten Runde startet Phase 2 (Gewinner gibt eigene Deckel ab).</div>`;
+        }
+        if (o.winnerSafeNow) {
+          notesHtml += `<div class="note-box green"><strong>Gesichert!</strong> ${escapeHtml(o.winner.player.name)} hat 0 Deckel und ist für diese Hälfte sicher raus.</div>`;
+        }
+        if (o.halfEnds) {
+          notesHtml += `<div class="note-box red"><strong>Hälften-Ende!</strong> ${escapeHtml(o.loser.player.name)} hat alle 13 Deckel bzw. Schock aus kassiert.</div>`;
+        }
+
+        const rankingHtml = o.sorted.map((e, i) => {
+          const pos = e.orderIndex === 0 ? 'Vorl.' : `${e.orderIndex + 1}.`;
+          const badge = i === 0 ? '🏆 ' : (i === o.sorted.length - 1 ? '💀 ' : '');
+          return `<div class="rank-item">` +
+            `<div class="r-left"><span class="r-pos">${i + 1}.</span><span class="r-name">${badge}${escapeHtml(e.player.name)}</span></div>` +
+            `<span class="r-throw">${escapeHtml(e.eval.shortLabel)} · ${pos}</span>` +
+          `</div>`;
+        }).join('');
+
+        body.innerHTML =
+          `<div class="vs-grid">` +
+            `<div class="outcome-card win">` +
+              `<span class="outcome-tag">Gewinner (${winPos})</span>` +
+              `<span class="outcome-name">${escapeHtml(o.winner.player.name)}</span>` +
+              `<div class="outcome-dice">${winDiceHtml}</div>` +
+              `<span class="outcome-throw">${escapeHtml(o.winner.eval.label)}</span>` +
+            `</div>` +
+            `<div class="outcome-card lose">` +
+              `<span class="outcome-tag">Verlierer (${losePos})</span>` +
+              `<span class="outcome-name">${escapeHtml(o.loser.player.name)}</span>` +
+              `<div class="outcome-dice">${loseDiceHtml}</div>` +
+              `<span class="outcome-throw">${escapeHtml(o.loser.eval.label)}</span>` +
+            `</div>` +
+          `</div>` +
+          `<div class="penalty-hero">` +
+            `<div class="num">${escapeHtml(penaltyHeadline)}</div>` +
+            `<div class="desc">${escapeHtml(penaltyDesc)}</div>` +
+          `</div>` +
+          notesHtml +
+          `<div class="rank-table">${rankingHtml}</div>`;
+
+        $('btn-eval-commit').textContent = o.halfEnds
+          ? 'Deckel buchen & Hälfte beenden'
+          : 'Deckel buchen & nächste Runde';
+
+        openModal('modal-eval');
+      }
+
+      function pushUndoSnapshot() {
+        const snap = {
+          phase: state.phase,
+          roundInHalf: state.roundInHalf,
+          stock: state.stock,
+          ddDecisionInHalf: state.ddDecisionInHalf,
+          vorlegerIdx: state.vorlegerIdx,
+          players: state.players.map((p) => ({ name: p.name, deckel: p.deckel })),
+          finalistIndices: state.finalistIndices.slice(),
+          hinrundeLoser: state.hinrundeLoser,
+          rueckrundeLoser: state.rueckrundeLoser,
+          finalLoser: state.finalLoser,
+          needsFinale: state.needsFinale,
+          gameOver: state.gameOver,
+          pendingHalfEnd: state.pendingHalfEnd,
+          halfEndMeta: state.halfEndMeta ? Object.assign({}, state.halfEndMeta) : null,
+          historyLen: state.history.length
+        };
+        state.undoStack.push(snap);
+        if (state.undoStack.length > MAX_UNDO) state.undoStack.shift();
+      }
+
+      function commitRound() {
+        if (!pendingOutcome) return;
+        const o = pendingOutcome;
+        pushUndoSnapshot();
+
+        if (isDunkelEligibleNow()) {
+          state.ddDecisionInHalf = o.ddApplied ? 'yes' : 'no';
+        }
+
+        // Apply deckel updates
+        if (o.isSchockAus) {
+          state.stock = 0;
+          state.players.forEach((p, i) => {
+            p.deckel = (i === o.loser.playerIndex) ? 13 : 0;
+          });
+        } else if (o.isPhase1) {
+          state.stock = o.newStock;
+          state.players[o.loser.playerIndex].deckel = o.newLoserDeckel;
+        } else {
+          state.players[o.winner.playerIndex].deckel = o.newWinnerDeckel;
+          state.players[o.loser.playerIndex].deckel = o.newLoserDeckel;
+        }
+
+        // Record history
+        state.history.push({
+          phase: state.phase,
+          round: state.roundInHalf,
+          winner: o.winner.player.name,
+          winnerThrow: o.winner.eval.shortLabel,
+          loser: o.loser.player.name,
+          loserThrow: o.loser.eval.shortLabel,
+          transferred: o.transferred,
+          dd: o.ddApplied,
+          expired: o.expired,
+          isSchockAus: o.isSchockAus
+        });
+
+        state.currentThrows = {};
+        state.straightFlags = {};
+        state.vorlegerMaxThrows = null;
+        openPresetSub = null;
+
+        if (o.halfEnds) {
+          const loserIdx = o.loser.playerIndex;
+          state.pendingHalfEnd = true;
+          state.halfEndMeta = {
+            endedPhase: state.phase,
+            loserIdx,
+            loserName: o.loser.player.name,
+            winnerName: o.winner.player.name,
+            reason: o.halfEndReason
+          };
+          if (state.phase === 'hinrunde') {
+            state.hinrundeLoser = loserIdx;
+          } else if (state.phase === 'rueckrunde') {
+            state.rueckrundeLoser = loserIdx;
+            if (state.hinrundeLoser === state.rueckrundeLoser) {
+              state.gameOver = true;
+              state.finalLoser = loserIdx;
+            } else {
+              state.needsFinale = true;
+            }
+          } else if (state.phase === 'finale') {
+            state.gameOver = true;
+            state.finalLoser = loserIdx;
+          }
+          if (state.gameOver) {
+            archiveCurrentGame();
+          }
+          haptic([30, 50, 40]);
+          pendingOutcome = null;
+          saveState();
+          closeModal('modal-eval');
+          renderGame(false);
+          setTimeout(() => {
+            renderHalfEndModal();
+            openModal('modal-half-end');
+          }, 160);
+        } else {
+          state.vorlegerIdx = o.loser.playerIndex;
+          state.activePlayerIdx = o.loser.playerIndex;
+          state.roundInHalf += 1;
+          haptic(20);
+          pendingOutcome = null;
+          saveState();
+          closeModal('modal-eval');
+          renderGame(true);
+          showToast(`${o.loser.player.name} erhält ${o.transferred} Deckel`);
+        }
+      }
+
+      function renderHalfEndModal() {
+        const meta = state.halfEndMeta;
+        const body = $('half-end-body');
+        const foot = $('half-end-foot');
+        if (!meta) return;
+
+        const reasonTxt = meta.reason === 'schock_aus'
+          ? `durch „Schock aus“ von ${meta.winnerName}`
+          : 'mit allen 13 Deckeln';
+
+        if (state.gameOver) {
+          $('half-end-title').textContent = 'Spiel beendet!';
+          const hName = state.hinrundeLoser !== null ? state.players[state.hinrundeLoser].name : '–';
+          const rName = state.rueckrundeLoser !== null ? state.players[state.rueckrundeLoser].name : '–';
+          const fName = state.finalLoser !== null ? state.players[state.finalLoser].name : meta.loserName;
+          const sameBoth = state.hinrundeLoser === state.rueckrundeLoser;
+          body.innerHTML =
+            `<div class="trophy-box">` +
+              `<div class="trophy-icon">🍺</div>` +
+              `<h3 class="trophy-title">${escapeHtml(fName)} hat verloren!</h3>` +
+              `<p class="trophy-sub">${sameBoth ? 'Beide Hälften verloren – kein Finale nötig.' : `Finale verloren (${escapeHtml(reasonTxt)}).`}</p>` +
+            `</div>` +
+            `<div class="note-box amber">` +
+              `<strong>Hinrunde verloren:</strong> ${escapeHtml(hName)}<br>` +
+              `<strong>Rückrunde verloren:</strong> ${escapeHtml(rName)}` +
+              (sameBoth ? '' : `<br><strong>Finale verloren:</strong> ${escapeHtml(fName)}`) +
+            `</div>` +
+            `<div class="note-box green">✓ Automatisch lokal in <strong>Historie &amp; Bilanz</strong> gespeichert.</div>`;
+          foot.innerHTML =
+            `<div class="modal-foot-row">` +
+              `<button id="he-share" class="btn-secondary" type="button">↗ Teilen</button>` +
+              `<button id="he-history" class="btn-secondary" type="button">📜 Historie</button>` +
+            `</div>` +
+            `<button id="he-new-game" class="btn-primary" type="button">Neues Spiel starten</button>`;
+          $('he-share').addEventListener('click', () => {
+            const msg = sameBoth
+              ? `Schocken-Ergebnis: ${fName} verliert Hin- & Rückrunde!`
+              : `Schocken-Ergebnis: Hinrunde: ${hName} · Rückrunde: ${rName} · Finale verloren: ${fName}!`;
+            shareText('Schocken-Ergebnis', msg, getAppShareUrl());
+          });
+          $('he-history').addEventListener('click', () => {
+            closeModal('modal-half-end');
+            setTimeout(() => openHistoryModal('games'), 60);
+          });
+          $('he-new-game').addEventListener('click', () => {
+            closeModal('modal-half-end');
+            startNewGameFromSettings();
+          });
+        } else if (meta.endedPhase === 'hinrunde') {
+          $('half-end-title').textContent = 'Hinrunde beendet';
+          body.innerHTML =
+            `<div class="trophy-box">` +
+              `<div class="trophy-icon">🏁</div>` +
+              `<h3 class="trophy-title">${escapeHtml(meta.loserName)} verliert die Hinrunde</h3>` +
+              `<p class="trophy-sub">Verloren ${escapeHtml(reasonTxt)}.<br>Jetzt folgt die <strong>Rückrunde</strong> mit frischen 13 Deckeln.</p>` +
+            `</div>` +
+            (state.settings.dunkelDoppel
+              ? `<div class="note-box violet">Zum Start der Rückrunde ist <strong>Dunkel-Doppel</strong> wieder einmalig möglich.</div>`
+              : '');
+          foot.innerHTML =
+            `<button id="he-next" class="btn-primary" type="button">Rückrunde starten (13 Deckel)</button>` +
+            `<button id="he-view" class="btn-ghost" style="width:100%; justify-content:center;" type="button">Übersicht ansehen</button>`;
+          $('he-next').addEventListener('click', () => {
+            haptic(14);
+            state.phase = 'rueckrunde';
+            state.roundInHalf = 1;
+            state.stock = 13;
+            state.ddDecisionInHalf = null;
+            state.pendingHalfEnd = false;
+            state.players.forEach((p) => { p.deckel = 0; });
+            state.vorlegerIdx = state.hinrundeLoser;
+            state.activePlayerIdx = state.hinrundeLoser;
+            state.currentThrows = {};
+            state.straightFlags = {};
+            state.vorlegerMaxThrows = null;
+            saveState();
+            closeModal('modal-half-end');
+            renderGame(true);
+            showToast(`Rückrunde gestartet – ${state.players[state.vorlegerIdx].name} legt vor`);
+          });
+          $('he-view').addEventListener('click', () => closeModal('modal-half-end'));
+        } else if (state.needsFinale) {
+          $('half-end-title').textContent = 'Rückrunde beendet';
+          const pA = state.players[state.hinrundeLoser].name;
+          const pB = state.players[state.rueckrundeLoser].name;
+          body.innerHTML =
+            `<div class="trophy-box">` +
+              `<div class="trophy-icon">⚔️</div>` +
+              `<h3 class="trophy-title">Finale: ${escapeHtml(pA)} vs. ${escapeHtml(pB)}</h3>` +
+              `<p class="trophy-sub">${escapeHtml(pA)} verlor die Hinrunde, ${escapeHtml(pB)} die Rückrunde (${escapeHtml(reasonTxt)}). Jetzt spielen beide im Finale um 13 Deckel.</p>` +
+            `</div>` +
+            `<div class="note-box">Im Finale gibt es <strong>kein Dunkel-Doppel</strong>. Alle anderen schauen entspannt zu.</div>`;
+          foot.innerHTML =
+            `<button id="he-finale" class="btn-primary" type="button">Finale starten</button>` +
+            `<button id="he-view" class="btn-ghost" style="width:100%; justify-content:center;" type="button">Übersicht ansehen</button>`;
+          $('he-finale').addEventListener('click', () => {
+            haptic(14);
+            state.phase = 'finale';
+            state.needsFinale = false;
+            state.roundInHalf = 1;
+            state.stock = 13;
+            state.ddDecisionInHalf = null;
+            state.pendingHalfEnd = false;
+            state.finalistIndices = [state.hinrundeLoser, state.rueckrundeLoser];
+            state.players.forEach((p) => { p.deckel = 0; });
+            state.vorlegerIdx = state.hinrundeLoser;
+            state.activePlayerIdx = state.hinrundeLoser;
+            state.currentThrows = {};
+            state.straightFlags = {};
+            state.vorlegerMaxThrows = null;
+            saveState();
+            closeModal('modal-half-end');
+            renderGame(true);
+            showToast('Finale gestartet!');
+          });
+          $('he-view').addEventListener('click', () => closeModal('modal-half-end'));
+        }
+      }
+
+      // ---------- Start / Undo / Reset ----------
+      function startNewGameFromSettings() {
+        const players = [];
+        for (let i = 0; i < state.settings.playerCount; i++) {
+          const rawName = (state.settings.playerNames[i] || '').trim();
+          players.push({ name: rawName || `Spieler ${i + 1}`, deckel: 0 });
+        }
+        state.gameStarted = true;
+        state.screen = 'game';
+        state.phase = 'hinrunde';
+        state.roundInHalf = 1;
+        state.stock = 13;
+        state.ddDecisionInHalf = null;
+        state.vorlegerIdx = 0;
+        state.activePlayerIdx = 0;
+        state.vorlegerMaxThrows = null;
+        state.players = players;
+        state.finalistIndices = [];
+        state.hinrundeLoser = null;
+        state.rueckrundeLoser = null;
+        state.finalLoser = null;
+        state.needsFinale = false;
+        state.gameOver = false;
+        state.pendingHalfEnd = false;
+        state.halfEndMeta = null;
+        state.currentThrows = {};
+        state.straightFlags = {};
+        state.history = [];
+        state.undoStack = [];
+        state.archivedGameId = null;
+        openPresetSub = null;
+        saveState();
+        renderGame(false);
+      }
+
+      function undoLastRound() {
+        if (state.undoStack.length === 0) return;
+        haptic(14);
+        const snap = state.undoStack.pop();
+        if (state.archivedGameId && !snap.gameOver) {
+          removeArchivedGame(state.archivedGameId);
+          state.archivedGameId = null;
+        }
+        state.phase = snap.phase;
+        state.roundInHalf = snap.roundInHalf;
+        state.stock = snap.stock;
+        state.ddDecisionInHalf = snap.ddDecisionInHalf;
+        state.vorlegerIdx = snap.vorlegerIdx;
+        state.players = snap.players;
+        state.finalistIndices = snap.finalistIndices;
+        state.hinrundeLoser = snap.hinrundeLoser;
+        state.rueckrundeLoser = snap.rueckrundeLoser;
+        state.finalLoser = snap.finalLoser;
+        state.needsFinale = snap.needsFinale;
+        state.gameOver = snap.gameOver;
+        state.pendingHalfEnd = snap.pendingHalfEnd;
+        state.halfEndMeta = snap.halfEndMeta;
+        state.history = state.history.slice(0, snap.historyLen);
+        state.currentThrows = {};
+        state.straightFlags = {};
+        state.vorlegerMaxThrows = null;
+        state.activePlayerIdx = snap.vorlegerIdx;
+        saveState();
+        renderGame(true);
+        showToast('Letzte Runde rückgängig gemacht');
+      }
+
+      // ---------- History & Rules Modals ----------
+      function renderRoundListHtml(rounds) {
+        return rounds.slice().reverse().map((h) => {
+          const ddTag = h.dd ? ` · <span style="color:var(--violet-light)">DD ×2</span>` : '';
+          const expTag = h.expired > 0 ? ` <span style="color:var(--amber-light)">(${h.expired} verf.)</span>` : '';
+          return `<div class="history-item">` +
+            `<div class="history-top">` +
+              `<span>${phaseLabel(h.phase)} · Runde ${h.round}${ddTag}</span>` +
+              `<span style="color:var(--amber-light)">${h.isSchockAus ? 'Schock aus!' : `+${h.transferred} D`}${expTag}</span>` +
+            `</div>` +
+            `<div class="history-main">` +
+              `<span>🏆 <strong>${escapeHtml(h.winner)}</strong> (${escapeHtml(h.winnerThrow)})</span>` +
+              `<span>💀 <strong>${escapeHtml(h.loser)}</strong> (${escapeHtml(h.loserThrow)})</span>` +
+            `</div>` +
+          `</div>`;
+        }).join('');
+      }
+
+      function openHistoryModal(defaultTab) {
+        if (defaultTab) {
+          historyTab = defaultTab;
+        } else if (state.gameStarted && state.screen === 'game') {
+          historyTab = 'current';
+        } else {
+          historyTab = 'games';
+        }
+        renderHistory();
+        openModal('modal-history');
+      }
+
+      function renderHistory() {
+        const body = $('history-body');
+        const foot = $('history-foot');
+        const tabMap = {
+          current: $('hist-tab-current'),
+          games: $('hist-tab-games'),
+          stats: $('hist-tab-stats')
+        };
+        Object.keys(tabMap).forEach((k) => {
+          const active = historyTab === k;
+          tabMap[k].classList.toggle('active', active);
+          tabMap[k].setAttribute('aria-selected', String(active));
+        });
+
+        tabMap.current.textContent = state.history.length ? `Aktuell (${state.history.length})` : 'Aktuell';
+        tabMap.games.textContent = archive.length ? `Spiele (${archive.length})` : 'Spiele';
+        tabMap.stats.textContent = 'Bilanz';
+
+        foot.innerHTML = '';
+        foot.classList.add('hidden');
+
+        if (historyTab === 'current') {
+          if (state.history.length === 0) {
+            body.innerHTML = `<p style="margin:0; padding:12px 0; text-align:center; color:var(--text-muted); font-size:0.88rem; line-height:1.45;">Im aktuellen Spiel ist noch keine Runde gebucht.<br>Beendete Spiele findest du dauerhaft unter <strong>Spiele</strong>.</p>`;
+            return;
+          }
+          body.innerHTML = renderRoundListHtml(state.history);
+          return;
+        }
+
+        if (historyTab === 'games') {
+          if (archive.length === 0) {
+            body.innerHTML = `<p style="margin:0; padding:14px 4px; text-align:center; color:var(--text-muted); font-size:0.88rem; line-height:1.45;">Noch keine abgeschlossenen Spiele auf diesem Gerät gespeichert.<br>Sobald ein Spiel endet (beide Hälften bzw. Finale), wird es automatisch hier abgelegt.</p>`;
+            return;
+          }
+          body.innerHTML =
+            `<div class="stats-summary">Lokal auf diesem Gerät gespeichert (${archive.length}/${MAX_ARCHIVE} Spiele)</div>` +
+            archive.map((g) => {
+              const dt = formatDateTimeDe(g.finishedAt);
+              const isOpen = expandedArchiveIds.has(g.id);
+              const s = g.settings || {};
+              const pills = [
+                `<span class="archive-pill">${g.totalRounds || 0} Runden</span>`,
+                s.dunkelDoppel ? `<span class="archive-pill violet">DD an</span>` : '',
+                s.jule ? `<span class="archive-pill">Jule</span>` : '',
+                `<span class="archive-pill">${s.tieRule === 'nachfolger' ? 'Nachfolger' : 'Vordermann'}</span>`,
+                g.schockAusCount > 0 ? `<span class="archive-pill">${g.schockAusCount}× Schock aus</span>` : ''
+              ].filter(Boolean).join('');
+
+              const detailText = g.sameBoth
+                ? `<strong>Hin- &amp; Rückrunde:</strong> ${escapeHtml(g.finalLoserName)}`
+                : `<strong>Hin:</strong> ${escapeHtml(g.hinrundeLoserName)} · <strong>Rück:</strong> ${escapeHtml(g.rueckrundeLoserName)} · <strong>Finale:</strong> ${escapeHtml(g.finalLoserName)}`;
+
+              const roundsHtml = isOpen
+                ? `<div class="archive-rounds">${(g.rounds && g.rounds.length) ? renderRoundListHtml(g.rounds) : '<span style="font-size:0.78rem; color:var(--text-muted);">Keine Rundendaten vorhanden.</span>'}</div>`
+                : '';
+
+              return `<div class="archive-card" data-gid="${escapeHtml(g.id)}">` +
+                `<div class="archive-head">` +
+                  `<div>` +
+                    `<div class="archive-date">${escapeHtml(dt)}</div>` +
+                    `<div class="archive-loser">🍺 ${escapeHtml(g.finalLoserName)} hat verloren</div>` +
+                  `</div>` +
+                `</div>` +
+                `<div class="archive-meta">${detailText}<br>Mitspieler: ${escapeHtml((g.players || []).join(', '))}</div>` +
+                `<div class="archive-pills">${pills}</div>` +
+                `<div class="archive-actions">` +
+                  `<button type="button" class="archive-btn expand" data-action="toggle">${isOpen ? '▲ Runden ausblenden' : '▼ Runden anzeigen'}</button>` +
+                  `<button type="button" class="archive-btn" data-action="share" aria-label="Teilen">↗</button>` +
+                  `<button type="button" class="archive-btn del" data-action="delete" aria-label="Spiel löschen">🗑</button>` +
+                `</div>` +
+                roundsHtml +
+              `</div>`;
+            }).join('');
+
+          body.querySelectorAll('.archive-card').forEach((card) => {
+            const gid = card.dataset.gid;
+            const game = archive.find((x) => x.id === gid);
+            if (!game) return;
+            card.querySelector('[data-action="toggle"]').addEventListener('click', () => {
+              haptic(8);
+              if (expandedArchiveIds.has(gid)) expandedArchiveIds.delete(gid);
+              else expandedArchiveIds.add(gid);
+              renderHistory();
+            });
+            card.querySelector('[data-action="share"]').addEventListener('click', () => {
+              const dt = formatDateTimeDe(game.finishedAt);
+              const msg = game.sameBoth
+                ? `Schocken (${dt}): ${game.finalLoserName} verliert Hin- & Rückrunde! (${game.totalRounds} Runden)`
+                : `Schocken (${dt}): Hinrunde ${game.hinrundeLoserName} · Rückrunde ${game.rueckrundeLoserName} · Finale verloren: ${game.finalLoserName}! (${game.totalRounds} Runden)`;
+              shareText('Schocken-Ergebnis', msg, getAppShareUrl());
+            });
+            card.querySelector('[data-action="delete"]').addEventListener('click', () => {
+              haptic(10);
+              openConfirm(
+                'Spiel aus Archiv löschen?',
+                `Dieses gespeicherte Spiel (${formatDateTimeDe(game.finishedAt)}) wird dauerhaft aus der lokalen Historie und Bilanz entfernt.`,
+                'Löschen',
+                () => {
+                  removeArchivedGame(gid);
+                  if (state.archivedGameId === gid) {
+                    state.archivedGameId = null;
+                    saveState();
+                  }
+                  updateArchiveBadges();
+                  renderHistory();
+                  showToast('Eintrag gelöscht');
+                }
+              );
+            });
+          });
+
+          foot.classList.remove('hidden');
+          foot.innerHTML = `<button id="btn-clear-archive" class="btn-danger" type="button">🗑 Gesamtes Spiel-Archiv löschen</button>`;
+          $('btn-clear-archive').addEventListener('click', () => {
+            haptic(10);
+            openConfirm(
+              'Komplettes Archiv löschen?',
+              `Alle ${archive.length} gespeicherten Spiele und die gesamte Bilanz werden unwiderruflich von diesem Gerät gelöscht. Ein laufendes Spiel bleibt unberührt.`,
+              'Archiv löschen',
+              () => {
+                archive = [];
+                expandedArchiveIds.clear();
+                state.archivedGameId = null;
+                saveArchive();
+                saveState();
+                updateArchiveBadges();
+                renderHistory();
+                showToast('Spiel-Archiv geleert');
+              }
+            );
+          });
+          return;
+        }
+
+        // Stats / Bilanz tab
+        if (archive.length === 0) {
+          body.innerHTML = `<p style="margin:0; padding:14px 4px; text-align:center; color:var(--text-muted); font-size:0.88rem; line-height:1.45;">Die ewige Bilanz füllt sich automatisch, sobald das erste Spiel auf diesem Gerät beendet wurde.</p>`;
+          return;
+        }
+        const stats = computeArchiveStats();
+        const totalRoundsAll = archive.reduce((acc, g) => acc + (g.totalRounds || 0), 0);
+        body.innerHTML =
+          `<div class="stats-summary">${archive.length} ${archive.length === 1 ? 'Spiel' : 'Spiele'} · ${totalRoundsAll} Runden insgesamt (nur lokal auf diesem Handy)</div>` +
+          stats.map((st, i) => {
+            const parts = [
+              `${st.played} ${st.played === 1 ? 'Spiel' : 'Spiele'}`,
+              `Hin: ${st.hinLosses}`,
+              `Rück: ${st.rueckLosses}`,
+              `Fin: ${st.finaleLosses}`
+            ];
+            if (st.schockAusThrown > 0) parts.push(`🔥 ${st.schockAusThrown}× SA`);
+            return `<div class="stats-card">` +
+              `<div class="stats-left">` +
+                `<span class="stats-pos">${i + 1}.</span>` +
+                `<div class="stats-info">` +
+                  `<div class="stats-name">${escapeHtml(st.name)}</div>` +
+                  `<div class="stats-sub">${parts.join(' · ')}</div>` +
+                `</div>` +
+              `</div>` +
+              `<span class="stats-badge${st.overallLosses > 0 ? ' has-loss' : ''}">${st.overallLosses}× verl.</span>` +
+            `</div>`;
+          }).join('');
+      }
+
+      function renderRules() {
+        const s = state.settings;
+        const body = $('rules-body');
+        body.innerHTML =
+          `<div class="active-pills">` +
+            `<span class="info-pill ${s.dunkelDoppel ? 'violet-on' : ''}">Dunkel-Doppel: ${s.dunkelDoppel ? 'EIN (1×/Hälfte)' : 'AUS'}</span>` +
+            `<span class="info-pill ${s.jule ? 'on' : ''}">Jule 4-2-1: ${s.jule ? 'EIN (7D)' : 'AUS'}</span>` +
+            `<span class="info-pill on">Gleichstand: ${s.tieRule === 'vordermann' ? 'Vordermann' : 'Nachfolger'}</span>` +
+            `<span class="info-pill on">Straße: nur in 1 Wurf</span>` +
+          `</div>` +
+          `<div class="rules-sec">` +
+            `<h3>Wertigkeiten (von stark nach schwach)</h3>` +
+            `<table class="rules-table">` +
+              `<thead><tr><th>Wurf</th><th>Kombination</th><th style="text-align:right">Deckel</th></tr></thead>` +
+              `<tbody>` +
+                `<tr><td><strong>Schock aus</strong></td><td>1-1-1 (beendet Hälfte sofort)</td><td class="num">13</td></tr>` +
+                `<tr class="${s.jule ? '' : 'opt-off'}"><td><strong>Jule</strong></td><td>4-2-1 ${s.jule ? '(aktiv)' : '(deaktiviert)'}</td><td class="num">7</td></tr>` +
+                `<tr><td><strong>Schock</strong></td><td>1-1-6 bis 1-1-2</td><td class="num">6–2</td></tr>` +
+                `<tr><td><strong>General</strong></td><td>6-6-6 bis 2-2-2</td><td class="num">3</td></tr>` +
+                `<tr><td><strong>Straße</strong></td><td>4-5-6 bis 1-2-3 (nur in 1 Wurf!)</td><td class="num">2</td></tr>` +
+                `<tr><td><strong>Einfach</strong></td><td>6-6-5 bis 2-2-1 (1 ist kleinste Ziffer)</td><td class="num">1</td></tr>` +
+              `</tbody>` +
+            `</table>` +
+          `</div>` +
+          `<div class="rules-sec">` +
+            `<h3>Spielablauf &amp; 13 Deckel</h3>` +
+            `<ul>` +
+              `<li>Der <strong>Vorleger</strong> würfelt bis zu 3× verdeckt. Alle anderen dürfen höchstens genauso oft würfeln.</li>` +
+              `<li><strong>Phase 1 (Stock voll):</strong> Der Verlierer nimmt die Deckelzahl des <em>besten</em> Wurfs aus der Mitte.</li>` +
+              `<li><strong>Phase 2 (Stock leer):</strong> Der Gewinner gibt die Deckel von seinem eigenen Stapel ab. Wer 0 Deckel hat, ist sicher raus.</li>` +
+              `<li><strong>Restdeckel:</strong> Sind weniger Deckel im Stock (oder beim Gewinner) als nötig, werden nur die verfügbaren genommen; der Rest verfällt.</li>` +
+            `</ul>` +
+          `</div>` +
+          `<div class="rules-sec">` +
+            `<h3>Sechsen tauschen („Schocken“)</h3>` +
+            `<p>Nur nach dem 1. oder 2. Wurf erlaubt (danach muss noch einmal gewürfelt werden): <strong>2 Sechsen → 1 Eins</strong>, <strong>3 Sechsen → 2 Einsen</strong>. Eine einzelne Sechs darf nicht gedreht werden.</p>` +
+          `</div>` +
+          `<div class="rules-sec">` +
+            `<h3>Dunkel-Doppel &amp; Gleichstand</h3>` +
+            `<ul>` +
+              `<li><strong>Dunkel-Doppel:</strong> Nur in Runde 1 der Hin- und Rückrunde (blind ohne Aufdecken). Die App fragt beim Auswerten einmalig nach (Deckel ×2).</li>` +
+              `<li><strong>Gleichstand:</strong> Aktuell gewinnt der <strong>${s.tieRule === 'vordermann' ? 'Vordermann' : 'Nachfolger'}</strong> in der laufenden Rundenreihenfolge.</li>` +
+            `</ul>` +
+          `</div>`;
+      }
+
+      // ---------- Event Listeners ----------
+      // Setup toggles
+      $('tog-dd').addEventListener('click', () => {
+        haptic(10);
+        state.settings.dunkelDoppel = !state.settings.dunkelDoppel;
+        saveState();
+        renderSetup();
+      });
+      $('tog-jule').addEventListener('click', () => {
+        haptic(10);
+        state.settings.jule = !state.settings.jule;
+        saveState();
+        renderSetup();
+      });
+      $('tog-haptics-setup').addEventListener('click', () => {
+        state.settings.haptics = !state.settings.haptics;
+        if (state.settings.haptics) haptic(14);
+        saveState();
+        renderSetup();
+      });
+      $('seg-vordermann').addEventListener('click', () => {
+        haptic(10);
+        state.settings.tieRule = 'vordermann';
+        saveState();
+        renderSetup();
+      });
+      $('seg-nachfolger').addEventListener('click', () => {
+        haptic(10);
+        state.settings.tieRule = 'nachfolger';
+        saveState();
+        renderSetup();
+      });
+
+      $('btn-start-game').addEventListener('click', () => {
+        haptic(16);
+        if (state.gameStarted && state.history.length > 0 && !state.gameOver) {
+          openConfirm(
+            'Neues Spiel starten?',
+            'Das laufende Spiel wird überschrieben und mit 13 frischen Deckeln in der Hinrunde gestartet.',
+            'Neu starten',
+            startNewGameFromSettings
+          );
+        } else {
+          startNewGameFromSettings();
+        }
+      });
+
+      $('btn-resume-saved').addEventListener('click', () => {
+        haptic(12);
+        state.screen = 'game';
+        saveState();
+        renderGame(false);
+      });
+
+      $('btn-setup-rules').addEventListener('click', () => {
+        haptic(10);
+        renderRules();
+        openModal('modal-rules');
+      });
+
+      $('btn-setup-history').addEventListener('click', () => {
+        haptic(10);
+        openHistoryModal('games');
+      });
+
+      $('hist-tab-current').addEventListener('click', () => {
+        haptic(8);
+        historyTab = 'current';
+        renderHistory();
+      });
+      $('hist-tab-games').addEventListener('click', () => {
+        haptic(8);
+        historyTab = 'games';
+        renderHistory();
+      });
+      $('hist-tab-stats').addEventListener('click', () => {
+        haptic(8);
+        historyTab = 'stats';
+        renderHistory();
+      });
+
+      // Game header & controls
+      $('btn-game-rules').addEventListener('click', () => {
+        haptic(10);
+        renderRules();
+        openModal('modal-rules');
+      });
+      $('btn-open-menu').addEventListener('click', () => {
+        haptic(10);
+        openModal('modal-menu');
+      });
+      $('btn-reopen-half').addEventListener('click', () => {
+        renderHalfEndModal();
+        openModal('modal-half-end');
+      });
+
+      document.querySelectorAll('.throw-chip').forEach((ch) => {
+        ch.addEventListener('click', () => {
+          haptic(8);
+          const v = Number(ch.dataset.throws);
+          state.vorlegerMaxThrows = state.vorlegerMaxThrows === v ? null : v;
+          saveState();
+          renderGame(false);
+        });
+      });
+
+      $('btn-rand-vorleger').addEventListener('click', () => {
+        haptic([12, 30, 14]);
+        const pool = state.phase === 'finale'
+          ? state.finalistIndices.slice()
+          : state.players.map((_, i) => i);
+        if (pool.length < 2) return;
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+        state.vorlegerIdx = picked;
+        state.activePlayerIdx = picked;
+        saveState();
+        renderGame(true);
+        showToast(`Startspieler: ${state.players[picked].name}`);
+      });
+
+      $('btn-clear-die').addEventListener('click', clearLastDie);
+      $('btn-undo-round').addEventListener('click', undoLastRound);
+      $('btn-evaluate').addEventListener('click', startEvaluation);
+
+      // Dunkel-Doppel modal
+      $('btn-dd-yes').addEventListener('click', () => {
+        haptic(18);
+        closeModal('modal-dd');
+        setTimeout(() => showEvalModal(true), 60);
+      });
+      $('btn-dd-no').addEventListener('click', () => {
+        haptic(12);
+        closeModal('modal-dd');
+        setTimeout(() => showEvalModal(false), 60);
+      });
+
+      // Evaluation modal
+      $('btn-eval-edit').addEventListener('click', () => closeModal('modal-eval'));
+      $('btn-eval-commit').addEventListener('click', commitRound);
+      $('btn-eval-share').addEventListener('click', () => {
+        if (!pendingOutcome) return;
+        const o = pendingOutcome;
+        const ddTxt = o.ddApplied ? ' (Dunkel-Doppel ×2)' : '';
+        const txt = `Schocken (${phaseLabel(state.phase)} R${state.roundInHalf}): ` +
+          `${o.winner.player.name} (${o.winner.eval.shortLabel}) schlägt ${o.loser.player.name} (${o.loser.eval.shortLabel}) ` +
+          `→ ${o.isSchockAus ? 'Schock aus! Hälfte vorbei' : o.transferred + ' Deckel'}${ddTxt}`;
+        shareText('Schocken-Runde', txt);
+      });
+
+      // Menu controls
+      $('tog-wakelock').addEventListener('click', toggleWakeLock);
+      $('tog-haptics-menu').addEventListener('click', () => {
+        state.settings.haptics = !state.settings.haptics;
+        if (state.settings.haptics) haptic(14);
+        saveState();
+        renderGame(false);
+      });
+      $('btn-menu-history').addEventListener('click', () => {
+        closeModal('modal-menu');
+        setTimeout(() => {
+          openHistoryModal('current');
+        }, 60);
+      });
+      $('btn-menu-rules').addEventListener('click', () => {
+        closeModal('modal-menu');
+        setTimeout(() => {
+          renderRules();
+          openModal('modal-rules');
+        }, 60);
+      });
+      $('btn-menu-share-app').addEventListener('click', () => {
+        shareText(
+          'Schocken – 13 Deckel App',
+          'Hier ist unsere Schocken-App fürs Handy (2–6 Spieler, Dunkel-Doppel, offline-fähig):',
+          getAppShareUrl()
+        );
+      });
+      $('btn-menu-setup').addEventListener('click', () => {
+        closeModal('modal-menu');
+        state.screen = 'setup';
+        saveState();
+        renderSetup();
+      });
+      $('btn-menu-reset-half').addEventListener('click', () => {
+        closeModal('modal-menu');
+        setTimeout(() => {
+          openConfirm(
+            `${phaseLabel(state.phase)} neu starten?`,
+            'Alle Deckel und der Runden-Verlauf dieser Hälfte werden zurückgesetzt (Stock wieder 13). Vorherige Hälften bleiben erhalten.',
+            'Hälfte resetten',
+            () => {
+              if (state.archivedGameId) {
+                removeArchivedGame(state.archivedGameId);
+                state.archivedGameId = null;
+              }
+              state.history = state.history.filter((h) => h.phase !== state.phase);
+              state.undoStack = [];
+              state.roundInHalf = 1;
+              state.stock = 13;
+              state.ddDecisionInHalf = null;
+              state.pendingHalfEnd = false;
+              state.halfEndMeta = null;
+              state.gameOver = false;
+              state.needsFinale = false;
+              state.finalLoser = null;
+              if (state.phase === 'hinrunde') {
+                state.hinrundeLoser = null;
+              } else if (state.phase === 'rueckrunde') {
+                state.rueckrundeLoser = null;
+              }
+              state.players.forEach((p) => { p.deckel = 0; });
+              state.currentThrows = {};
+              state.straightFlags = {};
+              state.vorlegerMaxThrows = null;
+              if (state.phase === 'finale' && state.finalistIndices.length === 2) {
+                state.vorlegerIdx = state.finalistIndices[0];
+              } else if (state.phase === 'rueckrunde' && state.hinrundeLoser !== null) {
+                state.vorlegerIdx = state.hinrundeLoser;
+              } else {
+                state.vorlegerIdx = 0;
+              }
+              state.activePlayerIdx = state.vorlegerIdx;
+              saveState();
+              renderGame(false);
+              showToast('Hälfte & Runden-Verlauf zurückgesetzt');
+            }
+          );
+        }, 60);
+      });
+      $('btn-menu-reset-all').addEventListener('click', () => {
+        closeModal('modal-menu');
+        setTimeout(() => {
+          openConfirm(
+            'Komplettes Spiel löschen?',
+            'Alle Deckelstände und das laufende Spiel werden endgültig gelöscht. Spielernamen, Hausregeln sowie dein gespeichertes Spiel-Archiv bleiben erhalten.',
+            'Alles löschen',
+            () => {
+              const savedSettings = Object.assign({}, state.settings, {
+                playerNames: state.settings.playerNames.slice()
+              });
+              state = defaultState();
+              state.settings = savedSettings;
+              saveState();
+              renderSetup();
+              showToast('Spiel gelöscht');
+            }
+          );
+        }, 60);
+      });
+
+      // Confirm modal buttons
+      $('btn-confirm-cancel').addEventListener('click', () => {
+        confirmCallback = null;
+        closeModal('modal-confirm');
+      });
+      $('btn-confirm-ok').addEventListener('click', () => {
+        haptic(16);
+        const cb = confirmCallback;
+        confirmCallback = null;
+        closeModal('modal-confirm');
+        if (cb) cb();
+      });
+
+      // Generic close buttons & backdrop tap
+      document.querySelectorAll('[data-close]').forEach((btn) => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.close));
+      });
+      document.querySelectorAll('.modal-backdrop').forEach((bg) => {
+        bg.addEventListener('click', (e) => {
+          if (e.target === bg) closeModal(bg.id);
+        });
+      });
+
+      // PWA Install Prompt
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        $('btn-install-pwa').classList.remove('hidden');
+      });
+      $('btn-install-pwa').addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        try { await deferredInstallPrompt.userChoice; } catch (e) {}
+        deferredInstallPrompt = null;
+        $('btn-install-pwa').classList.add('hidden');
+      });
+      window.addEventListener('appinstalled', () => {
+        $('btn-install-pwa').classList.add('hidden');
+        $('install-hint-box').classList.add('hidden');
+        showToast('Schocken wurde installiert!');
+      });
+      // Hide install hint if already running standalone
+      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+        $('install-hint-box').classList.add('hidden');
+      }
+
+      // Service Worker Registration & Update Banner
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').then((reg) => {
+            swRegistration = reg;
+            if (reg.waiting) {
+              $('update-banner').classList.remove('hidden');
+            }
+            reg.addEventListener('updatefound', () => {
+              const newWorker = reg.installing;
+              if (!newWorker) return;
+              newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                  $('update-banner').classList.remove('hidden');
+                }
+              });
+            });
+          }).catch(() => {});
+
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (isRefreshing) return;
+            isRefreshing = true;
+            window.location.reload();
+          });
+        });
+
+        $('btn-reload-update').addEventListener('click', () => {
+          if (swRegistration && swRegistration.waiting) {
+            swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+          } else {
+            window.location.reload();
+          }
+        });
+      }
+
+      // ---------- Init ----------
+      if (state.gameOver && !state.archivedGameId && state.history.length > 0 && state.players.length >= 2) {
+        archiveCurrentGame();
+        saveState();
+      }
+      if (state.gameStarted && state.screen === 'game' && state.players.length >= 2) {
+        renderGame(false);
+      } else {
+        renderSetup();
+      }
+    })();
+  </script>
+</body>
+</html>
